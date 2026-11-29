@@ -173,8 +173,9 @@
   .qsq.new{background:#fff;border-color:var(--line)}
   @media (max-width:820px){
     .qthead{display:none}
-    .qtrow{grid-template-columns:18px 1fr auto;gap:8px 10px}
-    .qtrow .qta{grid-column:2 / -1;font-size:12.5px}
+    .qtrow{grid-template-columns:18px 1fr auto;gap:4px 10px}
+    .qtrow .qta{grid-column:2 / -1;grid-row:2;font-size:12.5px}
+    .qtrow > .mono:nth-child(4){grid-column:3;grid-row:1;text-align:right}
     .qtrow .mono:last-child{display:none}
   }
   /* symbol insert bar */
@@ -399,7 +400,7 @@
   .qitem input{margin-top:3px;width:16px;height:16px;accent-color:var(--accent);flex:none}
   .qitem .q{font-weight:600;font-size:14px}
   .qitem .a{font-size:12.5px;color:var(--muted);margin-top:2px}
-  .qitem .src{font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-top:4px;font-weight:600}
+  .qitem .src{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-top:4px;font-weight:600}
   .staged{display:flex;flex-direction:column;gap:7px;margin-top:6px}
   .stagerow{display:flex;gap:10px;align-items:center;padding:9px 12px;background:var(--accent-soft);border-radius:9px;font-size:13.5px}
   .stagerow .x{margin-left:auto;color:var(--muted);font-weight:700;padding:2px 6px;border-radius:6px}
@@ -735,6 +736,7 @@
      Polish layer (Nov 2026): depth, colour and motion on top of the base styles
      ===================================================================== */
   :root{
+    --good-ink:#0a7d5d; --amber-ink:#a4620a; --bad-ink:#c13d48;   /* text-safe score colours (4.5:1 on white) */
     --paper:#f2f3f9; --line:#e3e6f0;
     --grad:linear-gradient(135deg,#5a5af2 0%,#7c4ddb 100%);
     --grad-good:linear-gradient(135deg,#13ad83 0%,#0f9d76 100%);
@@ -754,7 +756,7 @@
   .brand{padding:4px 6px 22px}
   .brand .mark{box-shadow:0 8px 18px rgba(91,91,240,.45)}
   .brand b{font-size:16px;white-space:nowrap}
-  .brand span{font-size:10px;letter-spacing:.12em}
+  .brand span{font-size:10.5px;letter-spacing:.1em}
   .nav button{position:relative;font-size:14px}
   .nav button.on{background:var(--grad);box-shadow:0 8px 20px rgba(91,91,240,.38)}
   .nav button:not(.on):hover .ic{transform:translateX(1px)}
@@ -1751,9 +1753,14 @@ async function importSet(code){
 
 /* --- admin: ban / unban an account --- */
 async function banUser(email, ban){
+  if(ban && !confirm("Ban "+email+"?\n\nThey won't be able to send feedback or share sets, and any feedback they have already sent will be permanently deleted.")) return;
   try{
     const r=await (await apiPost(VISITORS_API,{action: ban?"ban":"unban", password: adminPassword||"", email})).json();
-    if(r&&r.ok){ toast(ban?("Banned "+email):("Unbanned "+email)); go("admin"); }
+    if(r&&r.ok){
+      const n=r.removedFeedback||0;
+      toast(ban ? "Banned "+email+(n?` · ${n} feedback message${n!==1?"s":""} deleted`:"") : "Unbanned "+email);
+      go("admin");
+    }
     else toast("Couldn't update. Make sure you're signed in as admin.");
   }catch(e){ if(e.message!=="rate_limited") toast("Couldn't update just now."); }
 }
@@ -3264,7 +3271,7 @@ function toast(msg){ const t=document.getElementById("toast"); t.textContent=msg
 /* a JS string literal that is safe inside a double quoted HTML attribute */
 function jsq(s){ return "'"+String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'").replace(/</g,"\\x3c")+"'"; }
 function esc(s){ return (s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
-function pctColor(p){ if(p==null) return "var(--muted)"; return p>=80?"var(--good)":p>=60?"var(--amber)":"var(--bad)"; }
+function pctColor(p){ if(p==null) return "var(--muted)"; return p>=80?"var(--good-ink)":p>=60?"var(--amber-ink)":"var(--bad-ink)"; }
 
 /* --- fuzzy answer grading --- */
 function levenshtein(a,b){
@@ -4835,7 +4842,7 @@ function bankHtml(){
     <input type="checkbox" onchange="toggleBank('${q.id}',this.checked)">
     <div><div class="q">${esc(q.prompt)}</div>
       ${q.answer?`<div class="a">${esc(q.answer)}</div>`:`<div class="a">No answer stored</div>`}
-      <div class="src">${esc(q.subject)} · ${q.origin}</div></div>
+      <div class="src">${esc(q.subject)} · ${({prebuilt:"Built-in",created:"Written by you",bank:"From your bank",ai:"Card maker"})[q.origin]||esc(q.origin||"")}</div></div>
   </label>`).join("");
 }
 function renderBank(){
