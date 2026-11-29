@@ -843,6 +843,19 @@
   .pbar > i{background:var(--grad);box-shadow:0 0 12px rgba(124,77,219,.5);border-radius:0 6px 6px 0}
   .qtext{font-size:30px;letter-spacing:-.01em}
   .phead{display:flex;align-items:center;gap:12px}
+  .savebox{display:flex;align-items:center;gap:16px;text-align:left;margin:-6px 0 22px;padding:16px 18px;border-radius:16px;
+    background:linear-gradient(120deg,#f1efff,#eef6ff);border:1px solid #dcd6ff}
+  .savebox b{display:block;font-family:Fraunces,serif;font-size:17px;color:var(--ink);margin-bottom:3px}
+  .savebox span{font-size:13.5px;color:var(--muted);line-height:1.5}
+  .savebox .btn{flex:none}
+  .acthead,.actrow{grid-template-columns:1.3fr repeat(6,1fr)}
+  .actrow span:not(:first-child){font-weight:700}
+  @media (max-width:820px){
+    .savebox{flex-direction:column;align-items:stretch;text-align:left}
+    .acthead{display:none}
+    .actrow{grid-template-columns:repeat(4,1fr)}
+    .actrow span:first-child{grid-column:1 / -1;font-weight:700}
+  }
   /* sign-in: headline beside the form */
   .authscreen{background:
       radial-gradient(700px 420px at 12% 18%, rgba(91,91,240,.16), transparent 65%),
@@ -966,7 +979,7 @@
 <div id="celebrate"></div>
 <div id="focusPop"></div>
 <button class="feedbackfab" id="feedbackFab" onclick="openFeedback()" style="display:none" aria-label="Send feedback"><span aria-hidden="true">💬</span><span class="ftx">Feedback</span></button>
-<button class="guestbar" id="guestBar" onclick="showAuth()">Guest mode, progress will not save · <b>Sign in</b></button>
+<button class="guestbar" id="guestBar" onclick="promptSignIn()">You're studying as a guest · <b>Sign in to save progress</b></button>
 
 <script>
 /* ============================ state ============================ */
@@ -1365,22 +1378,33 @@ function checkTrialEnded(){
 }
 function hashStr(s){ let h=2166136261>>>0; for(let i=0;i<(s||"").length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } return h; }
 /* Every built-in set sits in one of three tiers, fixed for that set:
-   1 in 4 free, 2 in 4 partly locked (one or two questions), 1 in 4 fully locked. */
+   1 in 4 free, 2 in 4 partly locked (one or two questions), 1 in 4 fully locked.
+   Tiers and locked questions come from the set's subject, topic path and name and from
+   each question's own text, never from ids or order: built-in ids and question order are
+   generated fresh for every profile (and every guest visit), so basing locks on them made
+   a different set of things Premium for each person and each visit. */
+function stableSetKey(set){ return (set.subject||"")+"|"+(set.path||[]).join("/")+"|"+(set.name||""); }
+let _qIdx=null, _qIdxSrc=null, _qIdxLen=-1;
+function qById(id){
+  if(_qIdxSrc!==S.questions || _qIdxLen!==S.questions.length){ _qIdx=new Map(S.questions.map(q=>[q.id,q])); _qIdxSrc=S.questions; _qIdxLen=S.questions.length; }
+  return _qIdx.get(id);
+}
+const _lockCache=new Map();
 function setTier(set){
   if(!set || set.kind==="custom" || set.kind==="practice") return "free";
-  const r=hashStr(set.id+"|"+set.name)%4;
+  const r=hashStr(stableSetKey(set))%4;
   return r===0 ? "free" : r===3 ? "locked" : "partial";
 }
 function lockedIndexesFor(set){
   const n=set.questionIds?set.questionIds.length:0;
   if(!n) return [];
-  const h=hashStr(set.id);
-  const want = Math.min(n, n<=3 ? 1 : (h%2)+1);
-  const out=[]; let k=h%n, guard=0;
-  while(out.length<want && guard<n*4){
-    if(!out.includes(k)) out.push(k);
-    k=(k+Math.max(1,Math.floor(n/2)+out.length))%n; guard++;
-  }
+  const sk=stableSetKey(set), ck=sk+"#"+n+"#"+set.questionIds.join(",");
+  const hit=_lockCache.get(set.id); if(hit && hit.ck===ck) return hit.out;
+  const want = Math.min(n, n<=3 ? 1 : (hashStr(sk)%2)+1);
+  // rank the questions by a hash of their own text; the lowest `want` are the locked ones
+  const out = set.questionIds.map((id,i)=>{ const q=qById(id); return {i, k: hashStr(sk+"#"+(q?q.prompt+"|"+q.answer:String(i)))}; })
+    .sort((a,b)=>a.k-b.k).slice(0,want).map(x=>x.i);
+  _lockCache.set(set.id, {ck, out});
   return out;
 }
 function setLocked(set){ return !isPremium() && setTier(set)==="locked"; }
@@ -1551,6 +1575,30 @@ async function sharedList(prefix){ if(hasStore){ try{ const r=await window.stora
 /* Central visitor log (server-backed, cross-device). Only signed-in users are
    logged — guests have no email to key on. */
 const VISITORS_API = "/.netlify/functions/visitors";
+/* -- anonymous usage counts --------------------------------------------------
+   One tiny "+1" per event so the admin can see real usage, guests included.
+   Nothing identifying is sent: no email, name or device id. "visit" is sent at
+   most once per browser per day. The admin's own use is never counted. */
+const STATS_API = "/.netlify/functions/stats";
+let signInFromPrompt = false;        // came from the "save your progress" prompt after a session
+function track(ev){
+  if(profile && profile.admin) return;
+  if(ev==="visit"){
+    const today=dayKey(Date.now());
+    try{ if(localStorage.getItem("ee_seen_day")===today) return; localStorage.setItem("ee_seen_day", today); }catch(e){}
+  }
+  try{ fetch(STATS_API,{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({action:"hit", event:ev}), keepalive:true}).catch(()=>{}); }catch(e){}
+}
+async function loadStats(){
+  try{
+    const res=await fetch(STATS_API,{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({action:"list", password: adminPassword||"", days:14})});
+    const d=await res.json();
+    if(d&&d.ok&&Array.isArray(d.days)) return d.days;
+  }catch(e){}
+  return null;
+}
 let adminPassword = "";                        // held in memory after admin login, authorizes the visitor list
 async function logVisit(label, stats){
   const email=(label||"").trim();
@@ -1758,7 +1806,7 @@ async function save(){
   if(!activeKey) return;            // guest → nothing persists
   await baseSet(activeKey, JSON.stringify(S));
 }
-async function loadActive(){
+async function loadActive(guestWork){
   let loaded = false;
   const raw = await baseGet(activeKey);
   if(raw){ try{ S = JSON.parse(raw); migrate(); loaded=true; }catch(e){} }
@@ -1766,9 +1814,38 @@ async function loadActive(){
     const legacy = await baseGet(KEY);   // one-time adoption of any pre-profile progress
     if(legacy){ try{ S = JSON.parse(legacy); migrate(); await baseDel(KEY); loaded=true; }catch(e){} }
   }
+  if(!loaded && guestWork){ S = guestWork; loaded=true; }          // brand-new account: the guest session becomes it
+  else if(loaded && guestWork){ mergeGuestWork(S, guestWork); }     // existing account: add the guest's work to it
   if(!loaded){ seed(); }
   if(S.prebuiltV !== PREBUILT_VERSION) rebuildPrebuilt();   // existing profile → refresh built-in content
   await save();
+}
+/* Add a guest session's work to an existing account. Built-in sets and questions get
+   fresh ids in each profile, so they are matched by subject + name and prompt + answer. */
+function mergeGuestWork(T, G){
+  const setKey=x=>x.subject+"|"+x.name, qKey=q=>q.prompt+"|"+q.answer;
+  const tSets=new Map((T.sets||[]).map(x=>[setKey(x),x])), gSets=new Map((G.sets||[]).map(x=>[x.id,x]));
+  const tQs=new Map((T.questions||[]).map(q=>[qKey(q),q]));
+  (G.questions||[]).forEach(q=>{
+    if(!(q.right||q.wrong) || q.origin==="created") return;
+    const t=tQs.get(qKey(q)); if(t){ t.right=(t.right||0)+(q.right||0); t.wrong=(t.wrong||0)+(q.wrong||0); }
+  });
+  // sets the guest made themselves come across whole, with their questions
+  const gQ=new Map((G.questions||[]).map(q=>[q.id,q]));
+  (G.sets||[]).filter(x=>x.kind==="custom").forEach(x=>{
+    x.questionIds.forEach(id=>{ const q=gQ.get(id); if(q && !T.questions.some(t=>t.id===id)) T.questions.push(q); });
+    if(!T.sets.some(t=>t.id===x.id)) T.sets.push(x);
+    tSets.set(setKey(x), x);
+  });
+  T.attempts=T.attempts||[];
+  (G.attempts||[]).forEach(a=>{
+    if(a.setId && a.setId.charAt(0)==="_"){ T.attempts.push(a); return; }   // Daily 10 / practice runs
+    const g=gSets.get(a.setId), t=g&&tSets.get(setKey(g));
+    if(t) T.attempts.push(Object.assign({}, a, {setId:t.id}));
+  });
+  T.attempts.sort((a,b)=>a.date-b.date);
+  T.dailyLog=(T.dailyLog||[]).concat(G.dailyLog||[]);
+  T.testAttempts=(T.testAttempts||[]).concat(G.testAttempts||[]);
 }
 // email step: route admins to the password gate, everyone else straight in
 async function handleEmailSubmit(email){
@@ -1781,6 +1858,7 @@ async function handleEmailSubmit(email){
     authStep = st.isSet ? "adminEnter" : "adminSet";
     render(); return;
   }
+  if(validEmail(email)){ track("signin"); if(signInFromPrompt) track("prompt_signin"); }
   signIn(email);
 }
 async function submitAdminSet(){
@@ -1807,11 +1885,14 @@ async function signIn(email){
   email = (email||"").trim();
   if(!isAdmin(email) && !validEmail(email)){ authError="Please enter a valid email address."; render(); return; }
   authError="";
+  // a guest who studied, then signs in, keeps what they did (merged into the account)
+  const guestWork = (profile.guest && S && ((S.attempts||[]).length || (S.testAttempts||[]).length || (S.sets||[]).some(x=>x.kind==="custom"))) ? S : null;
   profile = { email, guest:false, admin: isAdmin(email) };
   activeKey = dataKeyFor(email);
   if(rememberSession) await baseSet(SESSION_KEY, JSON.stringify({email}));
   else await baseDel(SESSION_KEY);          // don't stay signed in → no auto-resume next open
-  await loadActive();
+  await loadActive(guestWork);
+  signInFromPrompt = false;
   await verifyPremium({force:true});                 // ask Stripe whether this email is actually a subscriber
   await touchRegistry(email);                        // log the visit after progress + premium are known
   refreshBanStatus();                                // find out if this account is restricted
@@ -1826,10 +1907,12 @@ async function signIn(email){
   toast(profile.admin ? "Signed in as admin" : rememberSession ? "Signed in. Progress will save" : "Signed in for this visit");
 }
 function continueAsGuest(){
+  const wasGuest = !!(profile && profile.guest);
   profile = { email:null, guest:true, admin:false };
   activeKey = null; authError=""; authStep="email";
   logVisit("Guest");
-  seed();                          // in-memory demo content, not saved
+  if(!(wasGuest && S && S.sets && S.sets.length)) seed();   // in-memory demo content, not saved; kept if already studying
+  signInFromPrompt=false;
   view="home"; render();
 }
 async function signOut(){
@@ -1840,6 +1923,7 @@ async function signOut(){
   authStep="email"; showAuth();
 }
 function showAuth(){ authStep="email"; view="auth"; render(); }
+function promptSignIn(){ signInFromPrompt=true; showAuth(); }
 
 /* admin: central visitor list pulled from the server (every device). Requires
    the admin password held in memory since login. */
@@ -2906,7 +2990,7 @@ function diversifySets(){
   S.sets.filter(s=>s.kind==="prebuilt" && !s.uc).forEach(set=>{
     const qs=set.questionIds.map(id=>S.questions.find(q=>q.id===id)).filter(Boolean);
     if(qs.length<4) return;
-    const h=hashStr(set.id);
+    const h=hashStr(stableSetKey(set));   // same choices for every profile (ids differ per profile)
     const plain=qs.filter(q=>!q.type && !q.listen && norm(q.answer));
     if(plain.length<4) return;
 
@@ -3457,6 +3541,7 @@ function viewAuth(){
     ["✏️","Grammar, vocabulary and verbs"],
     ["🤖","Generate cards on your device, no internet needed"],
   ];
+  const keepGuest = !!(profile && profile.guest);
   const marquee = `<div class="admarq"><div class="admarq-track">${
     [...ADS,...ADS].map(([ic,t])=>`<div class="adcard"><span class="adic">${ic}</span>${esc(t)}</div>`).join("")
   }</div></div>`;
@@ -3474,16 +3559,20 @@ function viewAuth(){
     </div>
     <div class="authcard">
       ${brand}
-      <h1 style="font-size:26px;margin-bottom:6px">Sign in</h1>
-      <p style="color:var(--muted);font-size:14px;margin:0 0 20px">Enter your email to keep your progress on this device. Different email, different saved profile.</p>
+      <h1 style="font-size:26px;margin-bottom:6px">${keepGuest?"Save your progress":"Sign in"}</h1>
+      <p style="color:var(--muted);font-size:14px;margin:0 0 20px">${keepGuest
+        ? "Enter your email and what you've studied so far is kept. No password needed."
+        : "Enter your email to keep your progress on this device. Different email, different saved profile."}</p>
       <div class="field"><label>Email</label>
         <input id="authEmail" type="email" placeholder="you@example.com" autocomplete="email" value="${esc(profile.email||"")}"></div>
       <label class="staybox"><input type="checkbox" id="authStay" ${rememberSession?"checked":""} onchange="rememberSession=this.checked"> Stay signed in on this device</label>
       ${authError?`<div class="errbox" style="margin:12px 0 12px">${esc(authError)}</div>`:""}
       <button class="btn wide" style="margin-top:14px" onclick="authSubmit()">Sign in &amp; save my progress</button>
       <div class="authdiv"><span>or</span></div>
-      <button class="btn ghost wide" onclick="continueAsGuest()">Continue without signing in</button>
-      <p class="note" style="text-align:center;margin-top:10px">As a guest you can study everything, but your progress won't be saved.</p>
+      <button class="btn ghost wide" onclick="continueAsGuest()">${keepGuest?"Back to studying":"Continue without signing in"}</button>
+      <p class="note" style="text-align:center;margin-top:10px">${keepGuest
+        ? "Your guest progress stays until you close this tab."
+        : "As a guest you can study everything, but your progress won't be saved."}</p>
       <p class="note" style="text-align:center;margin-top:6px"><a href="/privacy.html" target="_blank" rel="noopener">Privacy</a></p>
     </div></div>
     ${marquee}
@@ -3502,9 +3591,24 @@ function relTime(ts){
 async function renderAdmin(){
   const rows = await loadAllProfiles();
   const fb = await loadFeedback();
+  adminStats = await loadStats();
   if(view!=="admin"){ stopTipRotation(); return; }
   stopTipRotation();
   document.getElementById("main").innerHTML = viewAdmin(rows, fb);
+}
+let adminStats = null;
+function activityPanel(){
+  if(!adminStats) return `<div class="note" style="margin-bottom:18px">Site activity isn't available yet (it starts counting once the new <b>stats</b> function is deployed).</div>`;
+  const cols=[["visit","Visitors"],["start","Sessions started"],["finish","Finished"],["test","Tests"],["signin","Sign-ins"],["prompt_signin","From save prompt"]];
+  const tot={}; cols.forEach(([k])=>tot[k]=adminStats.reduce((s,d)=>s+(d[k]||0),0));
+  const fmt=d=>{ const [y,m,dd]=d.split("-").map(Number); return new Date(y,m-1,dd).toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"}); };
+  return `<div class="head" style="margin-top:6px"><div class="eyebrow">Site activity</div><h1 style="font-size:26px">Last 14 days</h1>
+      <p>Anonymous counts, guests included. Your own admin use isn't counted. A visitor is one browser on one day.</p></div>
+    <div class="strip">${cols.slice(0,3).map(([k,l])=>`<div class="stat"><div class="k">${l} (14 days)</div><div class="v">${tot[k]}</div></div>`).join("")}</div>
+    <div class="admintable" style="margin-bottom:30px">
+      <div class="adminhead acthead"><span>Day</span>${cols.map(([,l])=>`<span>${l}</span>`).join("")}</div>
+      ${adminStats.map(d=>`<div class="adminrow actrow"><span>${fmt(d.day)}</span>${cols.map(([k])=>`<span class="mono">${d[k]||0}</span>`).join("")}</div>`).join("")}
+    </div>`;
 }
 function viewAdmin(rows, fb){
   const online = rows.filter(r=>r.online).length;
@@ -3526,9 +3630,11 @@ function viewAdmin(rows, fb){
   return `
   <div class="head">
     <div class="eyebrow">Admin</div>
-    <h1>Everyone who's visited</h1>
-    <p>Everyone who has signed in, across all their devices.</p>
+    <h1>How the site is doing</h1>
+    <p>Activity from everyone, then the people who have signed in.</p>
   </div>
+  ${activityPanel()}
+  <div class="head" style="margin-top:6px"><div class="eyebrow">Accounts</div><h1 style="font-size:26px">Everyone who's signed in</h1></div>
   <div class="strip">
     <div class="stat"><div class="k">Visitors</div><div class="v">${rows.length}</div></div>
     <div class="stat"><div class="k">Active now</div><div class="v" style="color:var(--good)">${online}</div></div>
@@ -4082,6 +4188,7 @@ function beginSession(){
     qs = qs.slice(0, n);
   }
   play = { set, qs, i:0, correct:0, phase:"ask", result:null, typed:"", rowStreak:0, doubled:false, soClose:false, answered:0, skipped:0 };
+  track("start");
   view="player";
   if(advancePastLocked()) return;
   render();
@@ -4102,6 +4209,7 @@ function startPractice(ids, label){
   shuffleInPlace(qs);
   play = { set:{id:"_practice", name:label||"Practice", kind:"practice"}, qs, i:0, correct:0,
            phase:"ask", result:null, typed:"", rowStreak:0, doubled:false, soClose:false, practice:true };
+  track("start");
   view="player"; render();
 }
 
@@ -4143,6 +4251,7 @@ function startDaily(){
   if(!qs.length){ toast("No questions available yet"); return; }
   play = { set:{id:"_daily", name:"Daily 10", kind:"practice"}, qs, i:0, correct:0,
            phase:"ask", result:null, typed:"", rowStreak:0, doubled:false, soClose:false, practice:true, daily:true };
+  track("start");
   view="player"; render();
 }
 function dailyCard(){
@@ -4182,6 +4291,9 @@ function viewPlayer(){
         <div class="pcount">SESSION COMPLETE</div>
         <div class="donering" style="--p:${acc};--c:${pctColor(acc)}"><span class="mono">${acc}%</span></div>
         <p style="color:var(--muted);margin:0 0 24px">${play.correct} of ${shown} correct · ${esc(set.name)}${play.skipped?" · "+play.skipped+" Premium skipped":""}</p>
+        ${profile.guest ? `<div class="savebox">
+          <div><b>Keep this score?</b><span>Sign in with your email and everything you've done today moves into your account, so your streak and progress graphs start now.</span></div>
+          <button class="btn" onclick="promptSignIn()">Save my progress</button></div>` : ""}
         <div class="row" style="justify-content:center">
           ${play.daily
             ? `<button class="btn good" onclick="go('home')">Done</button>
@@ -4541,7 +4653,7 @@ function finishPlay(){
     S.attempts.push({id:uid(),setId:play.set.id,date:Date.now(),total:play.shown,correct:play.correct,accuracy:acc});
     if(play.daily){ S.dailyLog=S.dailyLog||[]; S.dailyLog.push({day:dayKey(Date.now()),date:Date.now(),total:play.shown,correct:play.correct}); }
   }
-  save(); if(profile.email) touchRegistry(profile.email); render();
+  save(); if(profile.email) touchRegistry(profile.email); track("finish"); render();
   celebrate(Math.round((play.correct/play.shown)*100));
 }
 /* ---- symbol insert bar: maths symbols for Maths, accents for languages ---- */
@@ -5520,6 +5632,7 @@ function viewTestIntro(){
 /* ---- exam runner ---- */
 function beginExam(id){
   const t=TESTS.find(x=>x.id===id); if(!t) return;
+  track("test");
   const items=[];
   t.sections.forEach(sec=>{
     // Per-attempt copies so we never mutate the source TESTS.
@@ -6583,10 +6696,12 @@ function setupFocusGuard(){
   if(sess){
     try{ const s=JSON.parse(sess);
       if(s.email && isAdmin(s.email)){ authEmailPending=s.email; const st=await adminStatus(); authStep=(st&&st.isSet)?"adminEnter":"adminSet"; view="auth"; render(); hideSplash(); return; }
-      if(s.email){ await signIn(s.email); return; }
+      if(s.email){ await signIn(s.email); track("visit"); return; }
     }catch(e){}
   }
-  showAuth();
+  // first-time and signed-out visitors land in the app, not on a form; returning from Stripe still needs an email
+  if(pendingUpgrade) showAuth(); else continueAsGuest();
+  track("visit");
   hideSplash();
   if(!hasStore && !localStorageWorks()){
     toast("Note: this browser blocks storage, so signing in will not save either");
