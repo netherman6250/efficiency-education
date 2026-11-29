@@ -78,9 +78,18 @@ exports.handler = async (event) => {
       const listing = await s.list({ prefix: "feedback_" });
       const keys = (listing && listing.blobs) || [];
       const feedback = [];
+      const bannedCache = {};
       for (const bl of keys) {
         const r = await getJSON(s, bl.key);
-        if (r) feedback.push(r);
+        if (!r) continue;
+        // feedback from a banned account is deleted, not shown (this also clears out
+        // anything left from accounts that were banned before bans removed feedback)
+        const em = String(r.email || "").trim().toLowerCase();
+        if (em && em !== "anonymous") {
+          if (bannedCache[em] == null) bannedCache[em] = await isBanned(s, em);
+          if (bannedCache[em]) { try { await s.delete(bl.key); } catch (e) {} continue; }
+        }
+        feedback.push(r);
       }
       feedback.sort((x, y) => (y.date || 0) - (x.date || 0));
       return ok(headers, { ok: true, feedback });

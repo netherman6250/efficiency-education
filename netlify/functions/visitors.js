@@ -93,9 +93,16 @@ exports.handler = async (event) => {
       const email = (body.email || "").trim().toLowerCase();
       if (!email || email.indexOf("@") < 0) return ok(headers, { ok: false, error: "email required" });
       const key = "ban_" + sha(email);
-      if (action === "ban") await s.setJSON(key, { email, at: Date.now() });
-      else await s.delete(key);
-      return ok(headers, { ok: true });
+      if (action === "unban") { await s.delete(key); return ok(headers, { ok: true }); }
+      await s.setJSON(key, { email, at: Date.now() });
+      // a ban also deletes everything that account has sent as feedback
+      let removed = 0;
+      const fb = await s.list({ prefix: "feedback_" });
+      for (const bl of (fb && fb.blobs) || []) {
+        const r = await getJSON(s, bl.key);
+        if (r && String(r.email || "").trim().toLowerCase() === email) { await s.delete(bl.key); removed++; }
+      }
+      return ok(headers, { ok: true, removedFeedback: removed });
     }
 
     return { statusCode: 400, headers, body: JSON.stringify({ error: "unknown_action" }) };
