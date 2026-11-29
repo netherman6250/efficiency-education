@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy · Efficiency Education</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#1b2140;--paper:#eef0f5;--card:#fff;--line:#e2e5ee;--muted:#6d7392;--accent:#4f4fe0}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 Inter,system-ui,sans-serif}
+  main{max-width:720px;margin:0 auto;padding:40px 20px 64px}
+  .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font:600 18px Fraunces,Georgia,serif;margin-bottom:28px}
+  .brand i{font-style:normal;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#7c4ddb,#4f4fe0)}
+  article{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:32px clamp(20px,5vw,40px)}
+  h1{font:600 32px/1.15 Fraunces,Georgia,serif;margin:0 0 6px;letter-spacing:-.01em}
+  h2{font:600 20px/1.3 Fraunces,Georgia,serif;margin:30px 0 8px}
+  .updated{color:var(--muted);font-size:14px;margin:0 0 20px}
+  p,li{max-width:64ch}
+  ul{padding-left:20px}li{margin:4px 0}
+  a{color:var(--accent)}
+  .box{background:var(--paper);border-radius:12px;padding:14px 18px;margin:16px 0}
+</style>
+</head>
+<body>
+<main>
+  <a class="brand" href="/"><i>E</i>Efficiency Education</a>
+  <article>
+    <h1>Privacy</h1>
+    <p class="updated">Last updated 26 November 2026</p>
+
+    <div class="box"><b>In short:</b> your study progress stays in your browser. If you sign in, we store your
+    email address and a few totals so we can see who uses the app. We don't sell your data and there are no ads.
+    Card payments are handled by Stripe, and we never see your card number.</div>
+
+    <h2>What stays on your device</h2>
+    <p>Your question sets, answers, scores, streak and settings are saved in your browser's storage on the
+    device you use. Signing in with an email only chooses which saved profile to open on that device. There is
+    no password, and your progress is not copied to other devices. As a guest, nothing is saved.</p>
+
+    <h2>What we store on our server</h2>
+    <p>The app runs on Netlify, a US hosting company, which stores the following for us.</p>
+    <ul>
+      <li><b>When you sign in:</b> your email address, when you last used the app, and four totals: how many
+      sets you've made, how many sessions you've done, your average score, and whether you have Premium.</li>
+      <li><b>If you send feedback:</b> your message, and your email address if you're signed in.</li>
+      <li><b>If you share a set:</b> the set's name, subject, questions and answers, and your email address as
+      the person who shared it. Anyone with the share code can see the set, but not your email.</li>
+      <li><b>To stop misuse:</b> a scrambled (hashed) version of your internet address and a count of recent
+      requests. This lets us limit how fast feedback and shared sets can be sent.</li>
+      <li><b>If an account is blocked:</b> the email address, so it can't send feedback or share sets.</li>
+    </ul>
+
+    <h2>Payments</h2>
+    <p>Premium is paid through <a href="https://stripe.com/privacy" rel="noopener">Stripe</a>. Stripe collects your
+    payment details; we only receive whether a payment or subscription is active. To unlock Premium, the app
+    sends your email address to our server, which asks Stripe whether that email has an active plan.</p>
+
+    <h2>Other services</h2>
+    <ul>
+      <li><b>Google Fonts:</b> the app loads its fonts from Google, which receives your internet address.</li>
+      <li><b>Read aloud:</b> spoken words use your device's built-in voice.</li>
+      <li><b>Anthropic (optional):</b> if you add your own Anthropic key in the card maker, your topic, and
+      examples of your recent questions if you tick that option, are sent from your browser to Anthropic.</li>
+      <li><b>Google Classroom (optional):</b> if you connect it, the app reads your class list and coursework
+      with your permission. This is read-only and isn't stored on our server.</li>
+    </ul>
+
+    <h2>Children</h2>
+    <p>Efficiency Education is made for school students, including primary school children. If you are under
+    13, ask a parent or carer before you sign in with an email. Guests can use the app without giving any
+    personal details. A parent or carer can ask us to see or delete their child's data.</p>
+
+    <h2>Seeing or deleting your data</h2>
+    <p>To clear what's on your device, clear this site's data in your browser settings. To ask us to show you
+    or delete what we store on our server, use the <b>Feedback</b> button in the app and include the email you
+    signed in with. We keep server records until they are deleted.</p>
+
+    <h2>Changes</h2>
+    <p>If this page changes, the date at the top will change too.</p>
+  </article>
+</main>
+</body>
+</html>

@@ -244,6 +244,13 @@
 
   /* streak badge */
   .homehead{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}
+  /* Daily 10 */
+  .dailycard{display:flex;align-items:center;gap:18px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;margin:0 0 22px;box-shadow:0 1px 0 rgba(27,33,64,.03)}
+  .dailyic{width:56px;height:56px;flex:none;border-radius:16px;display:grid;place-items:center;background:var(--accent);color:#fff;font:700 22px "Space Mono",monospace}
+  .dailycard.done .dailyic{background:var(--good)}
+  .dailytxt{flex:1;min-width:0}.dailytxt .eyebrow{margin-bottom:4px}.dailytxt h2{font-size:20px;margin:0 0 4px;text-wrap:balance}.dailytxt p{color:var(--muted);font-size:14px;line-height:1.5;margin:0}
+  .dailycard .btn{flex:none}
+  .privlink{display:block;font-size:11.5px;color:#8b90bd;text-decoration:none;margin-top:8px}.privlink:hover{color:#c9cdf0;text-decoration:underline}
   .streak{display:flex;align-items:center;gap:11px;padding:12px 18px;border-radius:14px;flex:none;
     box-shadow:0 10px 26px rgba(27,33,64,.16);animation:pop .35s ease-out}
   .streak b{font-size:22px;font-weight:700;line-height:1;display:block}
@@ -716,12 +723,215 @@
     .main{padding:24px 18px 96px}
     .head h1{font-size:27px}
     .homehead{flex-direction:column-reverse;align-items:flex-start;gap:14px}
+    .dailycard{flex-wrap:wrap}.dailycard .btn{width:100%}
     .strip{grid-template-columns:1fr 1fr}
     .pcols{grid-template-columns:1fr}
     .two{grid-template-columns:1fr}
   }
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
   :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  /* =====================================================================
+     Polish layer (Nov 2026): depth, colour and motion on top of the base styles
+     ===================================================================== */
+  :root{
+    --paper:#f2f3f9; --line:#e3e6f0;
+    --grad:linear-gradient(135deg,#5a5af2 0%,#7c4ddb 100%);
+    --grad-good:linear-gradient(135deg,#13ad83 0%,#0f9d76 100%);
+    --shadow:0 1px 2px rgba(27,33,64,.05),0 6px 22px rgba(27,33,64,.06);
+    --shadow-lg:0 2px 6px rgba(27,33,64,.06),0 20px 44px rgba(27,33,64,.13);
+    --radius:18px;
+  }
+  body{background:
+      radial-gradient(1100px 460px at 92% -8%, rgba(124,77,219,.10), transparent 62%),
+      radial-gradient(900px 420px at 18% -12%, rgba(79,79,224,.09), transparent 60%),
+      var(--paper);
+    background-attachment:fixed}
+  ::selection{background:#d9d6ff}
+
+  /* sidebar */
+  .side{background:linear-gradient(185deg,#20264d 0%,#171b38 100%);box-shadow:1px 0 0 rgba(255,255,255,.04)}
+  .brand{padding:4px 6px 22px}
+  .brand .mark{box-shadow:0 8px 18px rgba(91,91,240,.45)}
+  .brand b{font-size:16px;white-space:nowrap}
+  .brand span{font-size:10px;letter-spacing:.12em}
+  .nav button{position:relative;font-size:14px}
+  .nav button.on{background:var(--grad);box-shadow:0 8px 20px rgba(91,91,240,.38)}
+  .nav button:not(.on):hover .ic{transform:translateX(1px)}
+  .nav .ic{transition:transform .15s}
+  .side-foot{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:12px 12px 10px;margin:auto 2px 4px;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+  .side-foot .pf-link{margin-top:2px}
+  .side-foot .soundtog{margin-top:4px;padding:5px 6px;margin-left:-6px}
+  .side-foot .privlink{margin-top:2px}
+
+  /* page entrance: only when you move to a new page, not on every click */
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .main.enter > *{animation:rise .38s cubic-bezier(.2,.75,.3,1) both}
+  .main.enter > *:nth-child(2){animation-delay:.04s}
+  .main.enter > *:nth-child(3){animation-delay:.08s}
+  .main.enter > *:nth-child(4){animation-delay:.12s}
+  .main.enter > *:nth-child(n+5){animation-delay:.16s}
+
+  /* headings */
+  .main{padding:38px 44px 96px;max-width:1120px}
+  .head h1{font-size:36px;letter-spacing:-.02em}
+  .eyebrow{font-weight:700;letter-spacing:.16em}
+  .sechead{display:flex;align-items:baseline;justify-content:space-between;gap:14px;margin:6px 0 14px;flex-wrap:wrap}
+  .sechead h2{font-size:21px}
+  .sechead span{color:var(--muted);font-size:13.5px}
+  .linkbtn{color:var(--accent);font-weight:600;font-size:13.5px;padding:4px 6px;border-radius:8px}
+  .linkbtn:hover{background:var(--accent-soft)}
+
+  /* streak */
+  .streak{border-radius:16px;padding:12px 16px}
+  .streak.zero{background:var(--card);color:var(--muted);border:1px dashed #cfd3e3;box-shadow:none}
+  .streak.zero b{font-size:14.5px;color:var(--ink);font-family:Inter,system-ui,sans-serif;font-weight:700}
+  .streak.zero span{opacity:1}
+  .streak.zero svg{color:#f0a13a}
+
+  /* daily 10 */
+  .dailycard{position:relative;overflow:hidden;border-radius:var(--radius);padding:20px 22px;box-shadow:var(--shadow);
+    background:linear-gradient(120deg,#ffffff 55%,#f1efff 100%)}
+  .dailycard:after{content:"";position:absolute;right:-40px;top:-60px;width:200px;height:200px;border-radius:50%;
+    background:radial-gradient(circle,rgba(124,77,219,.13),transparent 70%);pointer-events:none}
+  .dailyic{background:var(--grad);box-shadow:0 10px 22px rgba(91,91,240,.35)}
+  .dailycard.done .dailyic{background:var(--grad-good);box-shadow:0 10px 22px rgba(15,157,118,.3)}
+  .dailycard .btn{position:relative;z-index:1}
+
+  /* stats */
+  .strip{gap:16px}
+  .stat{border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 18px 14px;position:relative;overflow:hidden}
+  .stat .k{display:flex;align-items:center;gap:7px;font-weight:600}
+  .stat .sic{font-size:14px}
+  .stat .v{font-size:28px}
+
+  /* subject tiles (home quick-start + library overview) */
+  .subjgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+  .subjtile{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:16px 16px 14px;
+    background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);transition:.18s;position:relative;overflow:hidden}
+  .subjtile:before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--sf);opacity:.85}
+  .subjtile:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg);border-color:var(--sb)}
+  .subjic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:var(--sb);margin-bottom:8px}
+  .subjnm{font-family:Fraunces,serif;font-weight:600;font-size:17px;color:var(--ink)}
+  .subjct{font-size:12px;color:var(--muted);font-family:"Space Mono",monospace}
+  .subjtile.big{padding:20px 18px 16px}
+
+  /* set cards: a slim subject-coloured accent and a softer lift */
+  .card{position:relative;border-radius:var(--radius);padding:18px 18px 16px 20px}
+  .card:before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:3.5px;border-radius:0 4px 4px 0;background:var(--sc,transparent);opacity:.9}
+  .card.premtier:before{background:var(--ai)}
+  .card:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg)}
+  .card h3{font-size:18.5px}
+  .folder{border-radius:16px}
+  .folder:hover{box-shadow:var(--shadow-lg)}
+  .empty{border-radius:var(--radius);background:rgba(255,255,255,.7)}
+
+  /* buttons */
+  .btn{border-radius:11px;transition:filter .15s, transform .08s, box-shadow .15s}
+  .btn:not(.ghost):not(.danger):not(.prem){background-image:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,0))}
+  .btn:not(.ghost):not(.danger):not(.good):not(.ai):not(.warn):not(.bad):not(.prem){background-color:#5a5af2;box-shadow:0 6px 16px rgba(91,91,240,.28)}
+  .btn:active:not(:disabled){transform:translateY(1px)}
+  .btn.ghost{background:var(--card)}
+  .subtab{transition:.15s}
+  .subtab.on{background:var(--ink);box-shadow:0 6px 14px rgba(27,33,64,.18)}
+  .search{border-radius:12px;box-shadow:var(--shadow)}
+  .search:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+
+  /* study player */
+  .player{border-radius:22px;box-shadow:var(--shadow-lg)}
+  .pbar{height:7px;background:#e9ebf4}
+  .pbar > i{background:var(--grad);box-shadow:0 0 12px rgba(124,77,219,.5);border-radius:0 6px 6px 0}
+  .qtext{font-size:30px;letter-spacing:-.01em}
+  .phead{display:flex;align-items:center;gap:12px}
+  /* sign-in: headline beside the form */
+  .authscreen{background:
+      radial-gradient(700px 420px at 12% 18%, rgba(91,91,240,.16), transparent 65%),
+      radial-gradient(640px 420px at 88% 80%, rgba(124,77,219,.14), transparent 65%)}
+  .authgrid{display:grid;grid-template-columns:1.1fr minmax(0,400px);gap:64px;align-items:center;max-width:980px;width:100%}
+  .authhero h1{font-size:46px;line-height:1.05;letter-spacing:-.025em;margin:6px 0 14px}
+  .authhero h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .authhero p{color:var(--muted);font-size:16.5px;line-height:1.55;margin:0 0 18px;max-width:46ch}
+  .authhero ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px}
+  .authhero li{position:relative;padding-left:32px;font-size:14.5px;color:var(--ink);line-height:1.55}
+  .authhero li:before{content:"✓";position:absolute;left:0;top:0;width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff;background:var(--grad-good)}
+  .authcard{border-radius:24px;box-shadow:var(--shadow-lg)}
+  @media (max-width:820px){
+    .authgrid{grid-template-columns:1fr;gap:22px}
+    .authhero{text-align:left}
+    .authhero h1{font-size:31px}
+    .authhero p{font-size:15px}
+    .authhero ul{display:none}
+  }
+  .phead .pcount:first-child{white-space:nowrap;flex:none}
+  .phead .pset{margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .pquit{flex:none;font-size:12px;font-weight:600;color:var(--muted);padding:5px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card)}
+  .pquit:hover{color:var(--bad);border-color:#f3c9cd;background:#fdf1f2}
+  .reveal{animation:pop .26s ease-out}
+  .ans{border-radius:14px;font-size:17px;padding:15px 17px}
+  .optrow{border-radius:13px}
+  .donering{--p:0;width:150px;height:150px;border-radius:50%;margin:18px auto 12px;display:grid;place-items:center;
+    background:radial-gradient(closest-side,var(--card) 79%,transparent 80% 100%),conic-gradient(var(--c) calc(var(--p)*1%),#e9ebf4 0);
+    animation:pop .4s ease-out}
+  .donering span{font-size:36px;font-weight:700;color:var(--c)}
+
+  /* progress list */
+  .listlbl{font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:2px 2px 2px}
+  .moretoggle{margin-top:6px;padding:11px 14px;border:1px dashed #cfd3e3;border-radius:12px;font-size:13px;font-weight:600;color:var(--muted);text-align:left;display:flex;justify-content:space-between}
+  .moretoggle:hover{border-color:var(--accent);color:var(--accent)}
+  .setrow{border-radius:13px}
+  .pcols > div:last-child{position:sticky;top:20px}
+
+  /* floating bits sit beside the sidebar, not on top of it */
+  .feedbackfab{left:auto;right:20px;bottom:20px;padding:10px 15px;font-size:13px;background:var(--grad);box-shadow:0 10px 24px rgba(91,91,240,.35)}
+  .guestbar{left:calc(var(--side-w,240px) + 20px);bottom:20px}
+  #cornerToast{left:calc(var(--side-w,240px) + 20px)}
+  .toast{left:calc(50% + var(--side-w,240px)/2);border-radius:14px}
+  .modal{border-radius:24px}
+
+  /* phone top bar + account sheet (hidden on desktop) */
+  .mtop{display:none}
+  @media (max-width:820px){
+    .mtop{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:35;
+      padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top,0px));
+      background:rgba(242,243,249,.86);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);
+      border-bottom:1px solid rgba(27,33,64,.06)}
+    .mtop-brand{display:flex;align-items:center;gap:9px;font-family:Fraunces,serif;font-weight:600;font-size:16.5px;color:var(--ink)}
+    .mtop-brand .mark{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#fff;font-weight:700;background:var(--grad);box-shadow:0 6px 14px rgba(91,91,240,.35)}
+    .mtop-acct{width:36px;height:36px;border-radius:50%;background:var(--ink);color:#fff;font-weight:700;font-size:15px;box-shadow:0 4px 12px rgba(27,33,64,.2)}
+    .side-foot{display:none}
+    body.acctopen .side-foot{display:flex;position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:60;
+      background:#20264d;border:1px solid rgba(255,255,255,.08);padding:18px 18px 14px;gap:8px;font-size:14px;
+      box-shadow:0 24px 60px rgba(0,0,0,.4);animation:rise .22s ease-out}
+    body.acctopen .side-foot .pf{font-size:14px}
+    body.acctopen .side-foot .pf-link{font-size:14px}
+    body.acctopen:after{content:"";position:fixed;inset:0;z-index:55;background:rgba(20,24,45,.35)}
+    body.acctopen .side{z-index:61}
+    body.acctopen .feedbackfab, body.acctopen .guestbar{display:none!important}
+
+    .main{padding:18px 16px 104px}
+    .head h1{font-size:26px}
+    .homehead{flex-direction:column;gap:14px}
+    .streak{padding:10px 14px}
+    /* all eight tabs fit: share the width, shrink the labels */
+    .side{padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+    .nav{gap:0}
+    .nav button{flex:1 1 0;min-width:0;padding:7px 1px;gap:3px}
+    .nav .lbl-txt{font-size:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .nav button.on{background:var(--grad)}
+    .strip{grid-template-columns:repeat(3,1fr);gap:8px}
+    .stat{padding:12px 11px 10px}
+    .stat .k{font-size:11px;line-height:1.25;align-items:flex-start}
+    .stat .sic{display:none}
+    .stat .v{font-size:20px}
+    .subjgrid{grid-template-columns:repeat(2,1fr);gap:10px}
+    .feedbackfab{right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));padding:0;width:44px;height:44px;justify-content:center;font-size:18px;border-radius:50%}
+    .feedbackfab .ftx{display:none}
+    .guestbar{left:12px;right:68px;bottom:calc(84px + env(safe-area-inset-bottom,0px));text-align:center}
+    .toast{left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+    .pcols > div:last-child{position:static}
+    .qtext{font-size:24px}
+    .pbody{padding:26px 20px 24px}
+  }
 </style>
 
 <div class="app">
@@ -743,6 +953,10 @@
     <div class="side-foot" id="sideFoot"></div>
     <div class="side-resize" id="sideResize" title="Drag to resize"></div>
   </aside>
+  <header class="mtop">
+    <button class="mtop-brand" onclick="document.querySelector('#nav [data-view=home]').click()" aria-label="Home"><span class="mark">E</span><b>Efficiency Education</b></button>
+    <button class="mtop-acct" id="mAcct" onclick="toggleAcct()" aria-label="Account, plan and settings">?</button>
+  </header>
   <main class="main" id="main"></main>
 </div>
 <div class="toast" id="toast"></div>
@@ -751,7 +965,7 @@
 <div id="cornerToast"></div>
 <div id="celebrate"></div>
 <div id="focusPop"></div>
-<button class="feedbackfab" id="feedbackFab" onclick="openFeedback()" style="display:none">💬 Feedback</button>
+<button class="feedbackfab" id="feedbackFab" onclick="openFeedback()" style="display:none" aria-label="Send feedback"><span aria-hidden="true">💬</span><span class="ftx">Feedback</span></button>
 <button class="guestbar" id="guestBar" onclick="showAuth()">Guest mode, progress will not save · <b>Sign in</b></button>
 
 <script>
@@ -1242,10 +1456,10 @@ function renderModal(){
   const root=document.getElementById("modalRoot"); if(!root) return;
   if(!showUpgrade){ root.innerHTML=""; return; }
   const plans=[
-    {id:"week", price:"$1", per:"per week", note:"Billed weekly", best:false},
-    {id:"month", price:"$4", per:"per month", note:"Save vs weekly", best:true},
-    {id:"year", price:"$48", per:"per year", note:"Best value · under $1/wk", best:false},
-    {id:"lifetime", price:"$140", per:"one-time", note:"Pay once, yours forever", best:false},
+    {id:"week", price:"A$1", per:"per week", note:"Billed weekly", best:false},
+    {id:"month", price:"A$4", per:"per month", note:"Billed monthly", best:true},
+    {id:"year", price:"A$48", per:"per year", note:"Billed once a year", best:false},
+    {id:"lifetime", price:"A$140", per:"one-time", note:"Pay once, yours forever", best:false},
   ];
   const anyLink = Object.values(payLinks).some(u=>/^https?:\/\//i.test(u));
   root.innerHTML=`<div class="modalbg" onclick="if(event.target===this)closeUpgrade()">
@@ -1253,17 +1467,17 @@ function renderModal(){
       <button class="modalx" aria-label="Close" onclick="closeUpgrade()">✕</button>
       <div class="premlock-badge" style="display:inline-block">✦ EFFICIENCY EDUCATION PREMIUM</div>
       <h1 style="font-size:26px;margin:12px 0 4px">Unlock everything</h1>
-      <p style="color:var(--muted);font-size:14px;margin:0 0 20px">AI question generation, subject insights, and every question, with no locks.</p>
+      <p style="color:var(--muted);font-size:14px;margin:0 0 20px">Every question unlocked, subject insights, and the card maker.</p>
       <div class="plans">
         ${plans.map(p=>`<div class="plan ${p.best?"best":""}">
-          ${p.best?'<div class="planbest">MOST POPULAR</div>':""}
+          ${p.best?'<div class="planbest">FLEXIBLE</div>':""}
           <div class="planprice">${p.price}</div><div class="planper">${p.per}</div>
           <div class="plannote">${p.note}</div>
           <button class="btn prem wide" onclick="choosePlan('${p.id}')">Choose</button>
         </div>`).join("")}
       </div>
       <div class="perklist">
-        <span>✓ Unlimited AI generation</span><span>✓ Subject insights</span>
+        <span>✓ Card maker: type a topic, get cards</span><span>✓ Subject insights</span>
         <span>✓ All questions unlocked</span><span>✓ Everything in the free plan</span>
       </div>
       ${(()=>{ const t=trialState();
@@ -1280,7 +1494,7 @@ function renderModal(){
           </div>`;
       })()}
       <p class="note" style="margin-top:14px;text-align:center">${anyLink
-        ? "Secure payment is handled by Stripe, so your card details never touch this app. Premium unlocks when checkout returns."
+        ? "Prices are in Australian dollars (AUD); your bank may convert them, and tax may be added at checkout. Secure payment is handled by Stripe, so your card details never touch this app. Premium unlocks when checkout returns. <a href='/privacy.html' target='_blank' rel='noopener'>Privacy</a>"
         : "No payment provider connected yet, so choosing a plan unlocks premium instantly with <b>no charge</b> (demo)."}</p>
       ${profile.admin?`<details class="aikey" style="margin-top:12px"><summary>Admin: connect Stripe payments</summary>
         <div class="note" style="margin:8px 0 10px">In your Stripe dashboard, create a <b>Payment Link</b> for each plan and set its success URL to your app address ending in <code>?upgrade=1</code>. Paste the links here. There is nothing else to build.</div>
@@ -3011,10 +3225,28 @@ function keyOverlap(t,c){
   const tc=contentWords(t);
   return tc.length>=2 && (c.includes(t) || t.includes(c)) && tc.every(w=>cw.includes(w));
 }
+/* Chinese/Japanese answers are stored as "你好 (nǐ hǎo)". Either half on its own is right,
+   and the romanisation is accepted without tone marks or spaces ("ni hao", "nihao", "arigatou"). */
+const CJK_RE = /[぀-ヿ㐀-鿿豈-﫿]/;
+const plainLatin = s => s.normalize("NFD").replace(/[̀-ͯ]/g,"");
+function scriptAlternatives(answer){
+  const m = String(answer||"").match(/^(.*?)\s*[(（]([^()（）]+)[)）]\s*$/);
+  if(!m || !CJK_RE.test(m[1])) return [];
+  const script = m[1].replace(/[？！。，、?!.,]/g,"").trim(), rom = m[2].trim();
+  const flat = plainLatin(rom);
+  const out = [script, rom, flat, flat.replace(/[\s'’-]/g,"")];
+  if(/[ōū]/.test(rom)) out.push(rom.replace(/ō/g,"ou").replace(/ū/g,"uu"));   // arigatou, kyuu
+  return out.filter(Boolean);
+}
 function gradeAnswer(typed, answer, alts){
   if(norm(answer)==="") return "right";
   if(norm(typed)==="") return "wrong";
-  const cands=[answer, ...(alts||[])].filter(Boolean);
+  const extra = scriptAlternatives(answer);
+  if(extra.length){
+    const t = plainLatin(norm(typed)), tFlat = t.replace(/[\s'’-]/g,"");
+    if(extra.some(c=>{ const C=plainLatin(norm(c)); return t===C || tFlat===C.replace(/[\s'’-]/g,""); })) return "right";
+  }
+  const cands=[answer, ...(alts||[]), ...extra].filter(Boolean);
   const T=normLoose(typed), Traw=norm(typed);
   let best=Infinity, shortest=Infinity;
   for(const c of cands){
@@ -3119,13 +3351,24 @@ function render(){
       ? `<button class="soundtog" onclick="toggleAdminEdit()" title="Admin edit mode">${adminEdit?"✎ Editing on":"✎ Edit content"}</button>` : "";
     foot.innerHTML = (profile.guest
       ? `<div class="pf"><span class="pf-dot guest"></span>Guest</div><button class="pf-link" onclick="showAuth()">Sign in to save</button>`
-      : `<div class="pf"><span class="pf-dot"></span>${esc(profile.email||"")}${profile.admin?' <span class="pf-badge">ADMIN</span>':''}</div><button class="pf-link" onclick="signOut()">Sign out</button>`) + premBtn + editBtn + soundBtn;
+      : `<div class="pf"><span class="pf-dot"></span>${esc(profile.email||"")}${profile.admin?' <span class="pf-badge">ADMIN</span>':''}</div><button class="pf-link" onclick="signOut()">Sign out</button>`) + premBtn + editBtn + soundBtn + `<a class="privlink" href="/privacy.html" target="_blank" rel="noopener">Privacy</a>`;
   }
   document.body.classList.toggle("editmode", !!adminEdit);
 
-  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on", b.dataset.view===view));
+  const acct=document.getElementById("mAcct");
+  if(acct) acct.textContent = profile.guest ? "?" : ((profile.email||"?").trim()[0]||"?").toUpperCase();
+  const navView = ({setup:"library",player:!play?"library":play.daily?"home":play.practice?"progress":"library",
+    testintro:"tests",exam:"tests",testresult:"tests",testreview:"tests"})[view] || view;
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on", b.dataset.view===navView));
   const m = document.getElementById("main");
-  m.scrollTop = 0;
+  // a new page starts at the top and slides in; re-renders of the same page keep their place
+  if(view!==lastView){
+    window.scrollTo(0,0); m.scrollTop=0;
+    m.classList.remove("enter"); void m.offsetWidth; m.classList.add("enter");
+    clearTimeout(m._enterT); m._enterT=setTimeout(()=>m.classList.remove("enter"), 600);
+    closeAcct();
+  }
+  lastView=view;
   if(view==="home") m.innerHTML = viewHome();
   else if(view==="library") m.innerHTML = viewLibrary();
   else if(view==="progress") m.innerHTML = viewProgress();
@@ -3210,6 +3453,7 @@ function viewAuth(){
     ["🔊","Hear every word spoken aloud"],
     ["🔢","Maths, Science & Languages"],
     ["🔥","Build a daily study streak"],
+    ["📅","Daily 10: ten questions picked for you"],
     ["✏️","Grammar, vocabulary and verbs"],
     ["🤖","Generate cards on your device, no internet needed"],
   ];
@@ -3217,7 +3461,17 @@ function viewAuth(){
     [...ADS,...ADS].map(([ic,t])=>`<div class="adcard"><span class="adic">${ic}</span>${esc(t)}</div>`).join("")
   }</div></div>`;
 
-  return `<div class="authwrap authscreen">
+  return `<div class="authwrap authscreen"><div class="authgrid">
+    <div class="authhero">
+      <div class="eyebrow">Efficiency Education</div>
+      <h1>Study a little every day.<br><span>Watch it add up.</span></h1>
+      <p>Question sets for Maths, Science, English, Spanish, French, German, Chinese and Japanese, with your progress tracked as you go.</p>
+      <ul>
+        <li><b>Daily 10</b> picks ten questions for you, weakest first</li>
+        <li><b>Instant marking</b>, with a second try for small typos</li>
+        <li><b>Progress graphs</b> and a streak to keep you going</li>
+      </ul>
+    </div>
     <div class="authcard">
       ${brand}
       <h1 style="font-size:26px;margin-bottom:6px">Sign in</h1>
@@ -3230,7 +3484,8 @@ function viewAuth(){
       <div class="authdiv"><span>or</span></div>
       <button class="btn ghost wide" onclick="continueAsGuest()">Continue without signing in</button>
       <p class="note" style="text-align:center;margin-top:10px">As a guest you can study everything, but your progress won't be saved.</p>
-    </div>
+      <p class="note" style="text-align:center;margin-top:6px"><a href="/privacy.html" target="_blank" rel="noopener">Privacy</a></p>
+    </div></div>
     ${marquee}
   </div>`;
 }
@@ -3296,39 +3551,56 @@ function viewHome(){
     .filter(x=>x.st.count>0)
     .sort((a,b)=> b.st.series[b.st.series.length-1].date - a.st.series[a.st.series.length-1].date);
 
-  const totalQ = S.questions.filter(q=>q.origin!=="prebuilt").length;
   const allAcc = S.attempts.map(a=>a.accuracy);
   const avg = allAcc.length ? Math.round(allAcc.reduce((s,x)=>s+x,0)/allAcc.length) : null;
+  const answered = S.attempts.reduce((s,a)=>s+(a.total||0),0);
+  const isNew = S.attempts.length===0;
+  const hr = new Date().getHours();
+  const greet = hr<5 ? "Studying late" : hr<12 ? "Good morning" : hr<18 ? "Good afternoon" : "Good evening";
+
+  // subjects as big tiles: the quickest way in for someone who hasn't studied yet
+  const subjects = libTabs().filter(t=>t!=="All" && t!=="My sets");
+  const subjTiles = `<div class="subjgrid">${subjects.map(t=>{
+      const n=S.sets.filter(s=>s.subject===t && !s.uc).length, [bg,fg]=subjColor(t);
+      return `<button class="subjtile" style="--sb:${bg};--sf:${fg}" onclick="libFilter=${esc(JSON.stringify(t))};libPath=[];libSearch='';go('library')">
+        <span class="subjic">${SUBJECT_ICON[t]||"📚"}</span><span class="subjnm">${esc(t)}</span><span class="subjct">${n} set${n!==1?"s":""}</span></button>`;
+    }).join("")}</div>`;
 
   let cards;
-  if(done.length===0){
-    cards = `<div class="empty"><h3>Nothing studied yet</h3>
-      <p>Head to your Library and study a set, your recent sessions will collect here.</p>
-      <button class="btn" onclick="go('library')">Open Library</button></div>`;
+  if(isNew){
+    cards = `<div class="sechead"><h2>Pick a subject to start</h2><span>Every set has free questions. No card needed.</span></div>${subjTiles}`;
   } else {
-    cards = `<div class="grid">${done.map(({s,st})=>setCard(s,st,true)).join("")}</div>`;
+    const recent = done.slice(0,6);
+    cards = `<div class="sechead"><h2>Continue studying</h2>${done.length>6?`<button class="linkbtn" onclick="go('progress')">All ${done.length} studied sets →</button>`:""}</div>
+      <div class="grid">${recent.map(({s,st})=>setCard(s,st,true)).join("")}</div>
+      <div class="sechead" style="margin-top:30px"><h2>Explore a subject</h2></div>${subjTiles}`;
   }
   const streak = computeStreak();
   return `
   <div class="head homehead">
     <div>
-      <div class="eyebrow">Welcome back</div>
-      <h1>Pick up where you left off</h1>
-      <p>Your most recent study sessions, freshest first. Study a set to log a new score.</p>
+      <div class="eyebrow">${greet}</div>
+      <h1>${isNew ? "Let’s get you studying" : "Pick up where you left off"}</h1>
+      <p>${isNew ? "Start with today’s ten questions, or pick a subject below. Every session you finish is tracked."
+                 : "Your recent sets are below, freshest first. Study one again to beat your last score."}</p>
     </div>
     ${streakBadge(streak)}
   </div>
+  ${dailyCard()}
   <div class="strip">
-    <div class="stat"><div class="k">Sets</div><div class="v">${S.sets.length}</div></div>
-    <div class="stat"><div class="k">Questions you've authored</div><div class="v">${totalQ}</div></div>
-    <div class="stat"><div class="k">Average accuracy</div><div class="v" style="color:${pctColor(avg)}">${avg==null?"-":avg+"%"}</div></div>
+    <div class="stat"><div class="k"><span class="sic">✅</span>Sessions done</div><div class="v">${S.attempts.length}</div></div>
+    <div class="stat"><div class="k"><span class="sic">✏️</span>Questions answered</div><div class="v">${answered}</div></div>
+    <div class="stat"><div class="k"><span class="sic">🎯</span>Average accuracy</div><div class="v" style="color:${pctColor(avg)}">${avg==null?"–":avg+"%"}</div></div>
   </div>
   ${cards}`;
 }
 
 function streakBadge(n){
+  if(n===0) return `<div class="streak zero" title="Study on any day to start a streak">
+    <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" style="flex:none"><path d="M12 2c1 3-1 4-1 6a3 3 0 0 0 3 3c0-1 1-2 1-2 2 2 3 4 3 6a6 6 0 0 1-12 0c0-3 3-5 4-8 .5-1.5 2-3 2-5z"/></svg>
+    <div><b>No streak yet</b><span>Finish a session today to start one</span></div></div>`;
   const bg=streakColor(n), fg=streakTextColor(n);
-  const label = n===0 ? "Study today to start" : `${n}-day streak`;
+  const label = `${n}-day streak`;
   return `<div class="streak" style="background:${bg};color:${fg}" title="0 days grey · from 1 day black, warming every 10 to gold at 100">
     <svg viewBox="0 0 24 24" width="19" height="19" fill="${n===0?'#4a5578':'#fff'}" style="flex:none">
       <path d="M12 2c1 3-1 4-1 6a3 3 0 0 0 3 3c0-1 1-2 1-2 2 2 3 4 3 6a6 6 0 0 1-12 0c0-3 3-5 4-8 .5-1.5 2-3 2-5z"/></svg>
@@ -3349,9 +3621,9 @@ function deltaTag(delta){
 function setCard(s, st, showStudy){
   const [bg,fg] = subjColor(s.subject);
   const n = s.questionIds.length;
-  return `<div class="card">
+  return `<div class="card" style="--sc:${fg}">
     <div class="top">
-      <h3>${esc(s.name)}</h3>
+      <h3>${SUBJECT_ICON[s.subject]?SUBJECT_ICON[s.subject]+" ":""}${esc(s.name)}</h3>
       <span class="chip" style="background:${bg};color:${fg}">${esc(s.subject)}</span>
     </div>
     <div class="meta">
@@ -3417,8 +3689,23 @@ function libBody(){
   }
   const isSubject = libFilter!=="All" && libFilter!=="My sets";
   if(isSubject) return topicBrowser(scope);
+  if(libFilter==="All") return libOverview();
   return scope.length ? `<div class="grid">${scope.map(s=>libCard(s)).join("")}</div>`
     : `<div class="empty"><h3>No sets here</h3><p>Build one from scratch.</p><button class="btn" onclick="go('create')">Create a set</button></div>`;
+}
+// "All": one tile per subject (and your own sets), so 380+ sets don't land on the page at once
+function libOverview(){
+  const mine=S.sets.filter(s=>s.kind==="custom");
+  const tiles=libTabs().filter(t=>t!=="All").map(t=>{
+    const list = t==="My sets" ? mine : S.sets.filter(s=>s.subject===t && !s.uc);
+    if(t==="My sets" && !list.length) return "";
+    const studied=list.filter(s=>setStats(s.id).count>0).length, [bg,fg]=subjColor(t==="My sets"?"General":t);
+    return `<button class="subjtile big" style="--sb:${bg};--sf:${fg}" onclick="libFilter=${esc(JSON.stringify(t))};libPath=[];render()">
+      <span class="subjic">${t==="My sets"?"✍️":(SUBJECT_ICON[t]||"📚")}</span><span class="subjnm">${esc(t)}</span>
+      <span class="subjct">${list.length} set${list.length!==1?"s":""}${studied?` · ${studied} studied`:""}</span></button>`;
+  }).join("");
+  return `<div class="subjgrid">${tiles}</div>
+    <p class="note" style="margin-top:16px">Tip: search above looks through every set and question at once.</p>`;
 }
 function viewLibrary(){
   return `
@@ -3456,7 +3743,7 @@ function libCard(s, qMatch){
   }
   const tier = setTier(s);                       // what the set actually is, shown to everyone
   const locked = !isPremium() && tier==="locked"; // whether it is blocked for this person
-  return `<div class="card${tier==="locked"?" premtier":tier==="partial"?" parttier":""}">
+  return `<div class="card${tier==="locked"?" premtier":tier==="partial"?" parttier":""}" style="--sc:${fg}">
     <div class="top"><h3>${leafIcon} ${edt(s.name, `data-setid="${s.id}"`)}</h3>
       ${tier==="locked" ? `<span class="chip premchip">✦ PREMIUM</span>`
         : tier==="partial" ? `<span class="chip partchip" title="A question or two need Premium">✦ Mostly free</span>`
@@ -3486,7 +3773,7 @@ function deleteSet(id){
 }
 
 /* ============================ PROGRESS ============================ */
-let progSel = null;
+let progSel = null, progShowAll = false;
 let progTab = "sets";           // "sets" | "questions"
 let progQSel = "all";           // "all" (studied) or a set id
 function viewProgress(){
@@ -3498,9 +3785,16 @@ function viewProgress(){
   if(progTab==="questions") return viewProgressQuestions(tabs);
   if(progTab==="insights") return viewInsights(tabs);
 
-  const withData = S.sets;
-  if(!progSel && withData.length) progSel = withData[0].id;
+  // studied sets first (most recent at the top); the hundreds of untouched ones fold away
+  const rows = S.sets.filter(s=>!s.uc).map(s=>({s, st:setStats(s.id)}));
+  const studied = rows.filter(r=>r.st.count>0).sort((a,b)=>b.st.series[b.st.series.length-1].date - a.st.series[a.st.series.length-1].date);
+  const fresh = rows.filter(r=>r.st.count===0);
+  if(!progSel || !S.sets.some(s=>s.id===progSel)) progSel = (studied[0]||rows[0]||{s:{}}).s.id || null;
   const sel = S.sets.find(s=>s.id===progSel);
+  const rowHtml = ({s,st})=>`<button class="setrow ${s.id===progSel?"on":""} ${setTier(s)==="locked"?"premtier":setTier(s)==="partial"?"parttier":""}" onclick="progSel='${s.id}';render()">
+          <div><div class="nm">${SUBJECT_ICON[s.subject]?SUBJECT_ICON[s.subject]+" ":""}${esc(s.name)}</div><div class="sub">${esc(s.subject)}${s.path&&s.path.length?" › "+esc(s.path.join(" › ")):""} · ${st.count} attempt${st.count!==1?"s":""}</div></div>
+          <div class="pct" style="color:${pctColor(st.last)}">${st.last==null?"–":st.last+"%"}</div>
+        </button>`;
   return `
   <div class="head">
     <div class="eyebrow">Progress</div>
@@ -3510,18 +3804,10 @@ function viewProgress(){
   ${tabs}
   <div class="pcols">
     <div class="setlist">
-      ${S.sets.slice().sort((a,b)=>{
-          const A=setStats(a.id), B=setStats(b.id);
-          const la=A.count?A.series[A.series.length-1].date:0;
-          const lb=B.count?B.series[B.series.length-1].date:0;
-          return lb-la;                       // recently studied first, untouched sets last
-        }).map(s=>{
-        const st=setStats(s.id);
-        return `<button class="setrow ${s.id===progSel?"on":""} ${setTier(s)==="locked"?"premtier":setTier(s)==="partial"?"parttier":""}" onclick="progSel='${s.id}';render()">
-          <div><div class="nm">${esc(s.name)}</div><div class="sub">${esc(s.subject)} · ${st.count} attempt${st.count!==1?"s":""}</div></div>
-          <div class="pct" style="color:${pctColor(st.last)}">${st.last==null?"-":st.last+"%"}</div>
-        </button>`;
-      }).join("")}
+      ${studied.length ? `<div class="listlbl">Studied · ${studied.length}</div>${studied.map(rowHtml).join("")}`
+        : `<div class="empty" style="padding:30px 20px"><h3 style="font-size:19px">Nothing studied yet</h3><p>Finish a session and its score shows up here.</p><button class="btn" onclick="go('library')">Open Library</button></div>`}
+      <button class="moretoggle" onclick="progShowAll=!progShowAll;render()">${progShowAll?"Hide":"Show"} sets you haven't studied · ${fresh.length} <span>${progShowAll?"▴":"▾"}</span></button>
+      ${progShowAll ? fresh.map(rowHtml).join("") : ""}
     </div>
     <div>${sel?progressDetail(sel):`<div class="empty"><h3>No set selected</h3></div>`}</div>
   </div>`;
@@ -3725,10 +4011,14 @@ function startPlay(setId){
   sess = { setId, focus:"all", count:null };  // count null = default resolved in view
   view="setup"; render();
 }
+// the questions this person can actually answer: Premium ones are left out up front,
+// so asking for 10 gives 10 instead of 10 minus whatever gets skipped
+function openQuestions(set){ return questionsFor(set).filter(q=>!qLocked(q, set)); }
 function availableCount(){
   const set = S.sets.find(s=>s.id===sess.setId); if(!set) return 0;
-  if(sess.focus==="weak"){ const w=questionsFor(set).filter(isWeak).length; return w||questionsFor(set).length; }
-  return questionsFor(set).length;
+  const qs = openQuestions(set);
+  if(sess.focus==="weak"){ const w=qs.filter(isWeak).length; return w||qs.length; }
+  return qs.length;
 }
 function countOptions(avail){
   const opts=[5,10,20,50].filter(n=>n<avail);
@@ -3738,7 +4028,8 @@ function countOptions(avail){
 function viewSetup(){
   const set = S.sets.find(s=>s.id===sess.setId);
   if(!set) return "";
-  const weak = questionsFor(set).filter(isWeak).length;
+  const weak = openQuestions(set).filter(isWeak).length;
+  const hiddenPrem = questionsFor(set).length - openQuestions(set).length;
   const avail = availableCount();
   const opts = countOptions(avail);
   if(sess.count==null || sess.count>avail) sess.count = Math.min(10, avail); // sensible default
@@ -3763,7 +4054,7 @@ function viewSetup(){
         <div class="opts">
           ${opts.map(n=>`<button class="opt ${sess.count===n?"on":""}" onclick="sess.count=${n};render()">${n===avail?`All (${avail})`:n}</button>`).join("")}
         </div>
-        <div class="note">Drawn at random from ${avail} card${avail!==1?"s":""}${sess.focus==="weakest"?", weakest first (kept in order)":", shuffled"}.</div>
+        <div class="note">Drawn at random from ${avail} card${avail!==1?"s":""}${sess.focus==="weakest"?", weakest first (kept in order)":", shuffled"}.${hiddenPrem?` <span class="premdot">${hiddenPrem} Premium question${hiddenPrem!==1?"s are":" is"} left out.</span> <button class="linkbtn" style="padding:0 2px;font-size:12.5px" onclick="openUpgrade()">Unlock</button>`:""}</div>
       </div>
       <div class="row" style="margin-top:22px">
         <button class="btn good wide" onclick="beginSession()">Start studying</button>
@@ -3775,7 +4066,8 @@ function viewSetup(){
 function beginSession(){
   const set = S.sets.find(s=>s.id===sess.setId);
   if(!set) return;
-  let qs = questionsFor(set).slice();
+  let qs = openQuestions(set);
+  if(!qs.length){ cornerToast("This whole set is Premium.", true); openUpgrade(); return; }
   if(sess.focus==="weak"){
     const w = qs.filter(isWeak);
     if(w.length) qs = w; else toast("No weak cards yet, running all of them");
@@ -3812,9 +4104,75 @@ function startPractice(ids, label){
            phase:"ask", result:null, typed:"", rowStreak:0, doubled:false, soClose:false, practice:true };
   view="player"; render();
 }
+
+/* ---- Daily 10: ten questions picked for you each day ----
+   Weakest questions you've already met come first (up to six), then questions you
+   haven't tried yet from subjects you study, then anything else you can open.
+   Finishing one logs an attempt, so it counts towards the daily streak. */
+const DAILY_N = 10, DAILY_WEAK = 6;
+function dailyPool(){
+  const seen = new Set(), out = [];
+  S.sets.forEach(s=>{
+    if(s.uc || !s.questionIds || setLocked(s)) return;
+    questionsFor(s).forEach(q=>{
+      if(seen.has(q.id) || seen.has(q.prompt)) return;
+      seen.add(q.id); seen.add(q.prompt);
+      if(q.listen || qLocked(q, s)) return;
+      if(!q.type && !norm(q.answer)) return;      // read-and-recall cards can't be marked
+      out.push({q, s});
+    });
+  });
+  return out;
+}
+function pickDaily(){
+  const pool = dailyPool();
+  const picked = [], used = new Set();
+  const take = list => { for(const x of list){ if(picked.length>=DAILY_N) break; if(!used.has(x.q.id)){ used.add(x.q.id); picked.push(x.q); } } };
+  const weak = pool.filter(x=>{ const a=cardAccuracy(x.q); return a!=null && a<1; })
+                   .sort((a,b)=>cardAccuracy(a.q)-cardAccuracy(b.q));
+  take(weak.slice(0, DAILY_WEAK));
+  const studied = new Set(S.attempts.map(a=>{ const s=S.sets.find(x=>x.id===a.setId); return s&&s.subject; }).filter(Boolean));
+  const fresh = shuffleInPlace(pool.filter(x=>cardAccuracy(x.q)==null && (!studied.size || studied.has(x.s.subject))));
+  take(fresh);
+  take(shuffleInPlace(pool.slice()));
+  return shuffleInPlace(picked);
+}
+function dailyToday(){ return (S.dailyLog||[]).filter(d=>d.day===dayKey(Date.now())); }
+function startDaily(){
+  const qs = pickDaily();
+  if(!qs.length){ toast("No questions available yet"); return; }
+  play = { set:{id:"_daily", name:"Daily 10", kind:"practice"}, qs, i:0, correct:0,
+           phase:"ask", result:null, typed:"", rowStreak:0, doubled:false, soClose:false, practice:true, daily:true };
+  view="player"; render();
+}
+function dailyCard(){
+  const today = dailyToday(), done = today.length>0;
+  const last = done ? today[today.length-1] : null;
+  const total = (S.dailyLog||[]).length;
+  return `<div class="dailycard${done?" done":""}">
+    <div class="dailyic" aria-hidden="true">${done?"✓":"10"}</div>
+    <div class="dailytxt">
+      <div class="eyebrow">Daily 10</div>
+      <h2>${done?`Done today · ${last.correct} of ${last.total} correct`:"Ten questions, picked for you"}</h2>
+      <p>${done?"That counts towards your streak. Come back tomorrow, or run another ten now."
+               :"Your weakest questions first, then some you haven't tried. It counts towards your streak."}${total>1?` <span class="mono">${total}</span> done so far.`:""}</p>
+    </div>
+    <button class="btn ${done?"ghost":"good"}" onclick="startDaily()">${done?"Another 10":"Start today's 10"}</button>
+  </div>`;
+}
 function viewPlayer(){
   if(!play) return "";
   const {set,qs,i}=play;
+  if(play.phase==="done" && !play.shown){
+    return `<div class="player"><div class="pbody" style="text-align:center">
+        <div class="pcount">NOTHING TO STUDY HERE YET</div>
+        <h2 style="font-size:24px;margin:12px 0 6px">These questions are all Premium</h2>
+        <p style="color:var(--muted);margin:0 auto 22px;max-width:40ch">Nothing was marked, so your scores are unchanged. Try a free set, or unlock Premium to study these.</p>
+        <div class="row" style="justify-content:center">
+          <button class="btn prem" onclick="openUpgrade()">See Premium</button>
+          <button class="btn ghost" onclick="play=null;go('library')">Back to Library</button>
+        </div></div></div>`;
+  }
   if(play.phase==="done"){
     const shown = play.shown || qs.length;
     const acc = Math.round((play.correct/shown)*100);
@@ -3822,10 +4180,13 @@ function viewPlayer(){
       <div class="pbar"><i style="width:100%"></i></div>
       <div class="pbody" style="text-align:center">
         <div class="pcount">SESSION COMPLETE</div>
-        <h1 style="font-size:52px;margin:14px 0 4px;color:${pctColor(acc)}" class="mono">${acc}%</h1>
+        <div class="donering" style="--p:${acc};--c:${pctColor(acc)}"><span class="mono">${acc}%</span></div>
         <p style="color:var(--muted);margin:0 0 24px">${play.correct} of ${shown} correct · ${esc(set.name)}${play.skipped?" · "+play.skipped+" Premium skipped":""}</p>
         <div class="row" style="justify-content:center">
-          ${play.practice
+          ${play.daily
+            ? `<button class="btn good" onclick="go('home')">Done</button>
+               <button class="btn ghost" onclick="startDaily()">Another 10</button>`
+            : play.practice
             ? `<button class="btn good" onclick="go('progress')">Back to questions</button>
                <button class="btn ghost" onclick="go('home')">Home</button>`
             : `<button class="btn good" onclick="startPlay('${set.id}')">Study again</button>
@@ -3865,15 +4226,18 @@ function viewPlayer(){
   } else { // wrong
     feedback = `<div class="reveal no"><span class="lbl">Answer</span>${edt(q.answer,aEdit)}</div>`;
     action = `<button class="btn wide bad" onclick="nextQ()">Next <span class="kbd">Enter</span></button>`;
-    banner = `<div class="rowbanner bad">Bad luck. Streak reset! Get the next one to start again.</div>`;
+    banner = (play.lostStreak||0)>=2
+      ? `<div class="rowbanner bad">That ends a run of <b>${play.lostStreak}</b>. Get the next one to start a new streak.</div>`
+      : `<div class="rowbanner bad">Not quite. Read the answer, then try the next one.</div>`;
   }
 
   return `<div class="player">
     <div class="pbar"><i style="width:${pct}%"></i></div>
     <div class="pbody">
-      <div style="display:flex;justify-content:space-between;align-items:center">
+      <div class="phead">
         <div class="pcount">QUESTION ${i+1} / ${qs.length}</div>
-        <div class="pcount">${esc(set.name)}</div>
+        <div class="pcount pset">${esc(set.name)}</div>
+        <button class="pquit" onclick="quitSession()" title="End this session">End ✕</button>
       </div>
       ${q.listen
         ? `<div class="listencard">
@@ -4063,7 +4427,7 @@ function gradeOutcome(ok, q){
   } else {
     if(q.hintPending){ q.wrong+=1; q.hintPending=false; play.soClose=true; }
     else q.wrong+=1;
-    play.rowStreak=0; play.result="wrong"; sfx("wrong");
+    play.lostStreak=play.rowStreak; play.rowStreak=0; play.result="wrong"; sfx("wrong");
   }
   save(); render();
 }
@@ -4100,7 +4464,7 @@ function submitAnswer(){
   } else {
     if(q.hintPending){ q.wrong += 1; q.hintPending=false; play.soClose=true; }
     else q.wrong += 1;
-    play.rowStreak = 0;
+    play.lostStreak = play.rowStreak; play.rowStreak = 0;
     play.result="wrong";
     sfx("wrong");
   }
@@ -4124,7 +4488,11 @@ function nextQ(neutral){
   if(advancePastLocked()) return;
   play.phase="ask"; render();
 }
-function quitSession(){ if(!confirmLeaveSet()) return; play=null; go("library"); }
+function quitSession(){
+  if(!confirmLeaveSet()) return;
+  const back = play && play.daily ? "home" : play && play.practice ? "progress" : "library";
+  play=null; go(back);
+}
 function skipLocked(){
   play.result=null; play.typed=""; play.doubled=false; play.soClose=false;
   play.i++;
@@ -4164,10 +4532,14 @@ function celebrate(pct){
 }
 function finishPlay(){
   play.phase="done";
+  if(play.qs.length-(play.skipped||0) <= 0){        // every question was Premium: nothing was studied, log nothing
+    play.shown=0; render(); return;
+  }
   play.shown=Math.max(1, play.qs.length-(play.skipped||0));
-  if(!play.practice){                 // practice runs update per-question stats but don't log a set attempt
+  if(!play.practice || play.daily){   // practice runs update per-question stats but don't log a set attempt
     const acc = Math.round((play.correct/play.shown)*100);
     S.attempts.push({id:uid(),setId:play.set.id,date:Date.now(),total:play.shown,correct:play.correct,accuracy:acc});
+    if(play.daily){ S.dailyLog=S.dailyLog||[]; S.dailyLog.push({day:dayKey(Date.now()),date:Date.now(),total:play.shown,correct:play.correct}); }
   }
   save(); if(profile.email) touchRegistry(profile.email); render();
   celebrate(Math.round((play.correct/play.shown)*100));
@@ -4241,7 +4613,7 @@ function viewCreate(){
   <div class="head">
     <div class="eyebrow">${editing?"Edit":"Create"}</div>
     <h1>${editing?"Edit this set":"Build a new set"}</h1>
-    <p>${editing?"Change the name, fix any card, add or remove questions. Your per-card progress is kept.":"Write questions, pull from ones you've already met, or let AI draft them. Everything lands in the same staging list, name it and save."}</p>
+    <p>${editing?"Change the name, fix any card, add or remove questions. Your per-card progress is kept.":"Write questions, pull from ones you've already met, or use the card maker. Everything lands in the same staging list, name it and save."}</p>
   </div>
 
   <div class="panel">
@@ -4279,17 +4651,17 @@ function viewCreate(){
   </div>
 
   <div class="panel aibox${isPremium()?"":" locked"}">
-    ${isPremium()?"":premiumOverlay("AI question generation is a Premium feature.")}
-    <h2>✷ Generate questions</h2>
-    <div class="sub">A built-in engine on this device drafts cards instantly, with no internet and no key needed. Great for maths, science and vocabulary.</div>
+    ${isPremium()?"":premiumOverlay("The card maker is a Premium feature.")}
+    <h2>✷ Card maker</h2>
+    <div class="sub">Type a topic and get cards straight away, drawn from every subject's built-in question banks and a maths engine. It runs on this device, with no internet or key needed.</div>
     <div class="field"><label>Engine</label>
       <div class="radios" id="aiEngineRadios">
-        ${[["device","On device (built-in)"],["api","Anthropic (your key)"]]
+        ${[["device","Built-in (all subjects)"],["api","Anthropic AI (your own key)"]]
           .map(([k,l])=>`<div class="radio ${aiEngine===k?"on":""}" onclick="aiEngine='${k}';render()">${l}</div>`).join("")}
       </div>
     </div>
     <div class="field"><label>Topic</label>
-      <input id="aiPrompt" placeholder="${aiEngine==='device'?'e.g. 7 times table  ·  division  ·  the water cycle  ·  german':'e.g. Year 7 fractions  ·  German food vocabulary'}" value="${esc(aiTopic)}" oninput="aiTopic=this.value"></div>
+      <input id="aiPrompt" placeholder="${aiEngine==='device'?'e.g. 7 times table  ·  water cycle  ·  spanish colours  ·  chinese greetings':'e.g. Year 7 fractions  ·  German food vocabulary'}" value="${esc(aiTopic)}" oninput="aiTopic=this.value"></div>
     <div class="two">
       <div class="field"><label>How many</label>
         <select id="aiCount">${[5,8,10,15,20].map(n=>`<option ${n===8?"selected":""}>${n}</option>`).join("")}</select></div>
@@ -4303,7 +4675,7 @@ function viewCreate(){
     <label class="toggle"><input type="checkbox" ${aiUseHistory?"checked":""} onchange="aiUseHistory=this.checked"> Build on what I've done (uses your subjects & recent questions)</label>
     <div class="row" style="margin-top:16px">
       <button class="btn ai" id="aiBtn" onclick="generate()">${aiBusy?'<span class="spin"></span> Generating':(aiEngine==='device'?'Generate on device':'Generate cards')}</button>
-      <span class="note" style="margin:0;align-self:center">${aiEngine==='device'?'Covers maths, science and vocabulary':'Sends your topic to Anthropic'}</span>
+      <span class="note" style="margin:0;align-self:center">${aiEngine==='device'?'Covers all eight subjects':'Sends your topic to Anthropic'}</span>
     </div>
     ${aiError?`<div class="errbox">${esc(aiError)}</div>`:""}
     ${aiBusy?loadingBox("Writing your questions"):""}
@@ -4536,6 +4908,32 @@ function bankSearch(topic){
     .map(c=>[c,score(c)]).filter(x=>x[1]>0)
     .sort((a,b)=>b[1]-a[1]).map(x=>[x[0][0], x[0][1]]);
 }
+/* Search the app's own question banks, every subject, for a topic like "spanish colours".
+   A subject word narrows the search; the other words must match a set name/path or the card. */
+const SUBJECT_WORDS = {maths:"Maths",math:"Maths",mathematics:"Maths",science:"Science",english:"English",spanish:"Spanish",french:"French",german:"German",chinese:"Chinese",mandarin:"Chinese",japanese:"Japanese"};
+function builtinSearch(topic){
+  const words = (topic.toLowerCase().match(/[\p{L}\p{N}]+/gu)||[]).filter(w=>w.length>1 && !STOPWORDS.has(w));
+  const subj = words.map(w=>SUBJECT_WORDS[w]).filter(Boolean);
+  const rest = words.filter(w=>!SUBJECT_WORDS[w]).map(w=>w.length>3 ? w.replace(/s$/,"") : w);
+  if(!subj.length && !rest.length) return [];
+  const seen = new Set(), scored = [];
+  S.sets.forEach(s=>{
+    if(s.uc || !s.questionIds || !s.questionIds.length) return;
+    if(subj.length && !subj.includes(s.subject)) return;
+    const where = (s.name+" "+(s.path||[]).join(" ")).toLowerCase();
+    const setHit = rest.filter(w=>where.includes(w)).length;
+    questionsFor(s).forEach(q=>{
+      if(q.type || q.listen || !norm(q.answer) || seen.has(q.prompt)) return;
+      const text = (q.prompt+" "+q.answer).toLowerCase();
+      const score = rest.length ? setHit*2 + rest.filter(w=>text.includes(w)).length : 1;
+      if(score<=0) return;
+      seen.add(q.prompt); scored.push([score, q.prompt, q.answer]);
+    });
+  });
+  scored.sort((a,b)=>b[0]-a[0]);
+  const top = scored.length ? scored[0][0] : 0;
+  return scored.filter(x=>x[0]>=Math.max(1, top-1)).map(x=>[x[1], x[2]]);
+}
 function bankLookup(prompt){
   const p = norm(prompt);
   const hit = [...SCIENCE_BANK, ...VOCAB_BANK].find(c=> norm(c[0])===p || norm(c[0]).includes(p) || p.includes(norm(c[0])));
@@ -4549,7 +4947,14 @@ function localGenerate(topic, count, mode){
     return {answersFilled:filled, blanks:blanks.length};
   }
   const isMath = /math|maths|times table|multipl|divis|divide|addit|subtract|plus|minus|\bsum\b|arithmetic|×|÷|\bx\b|number bond|\+|\d\s*[-−]\s*\d/.test(topic.toLowerCase());
-  let cards = isMath ? genMath(topic, count) : bankSearch(topic);
+  // a named subject other than maths ("spanish colours") searches that subject's own sets only
+  const named = (topic.toLowerCase().match(/[\p{L}]+/gu)||[]).map(w=>SUBJECT_WORDS[w]).filter(s=>s && s!=="Maths");
+  let cards = named.length ? builtinSearch(topic) : isMath ? genMath(topic, count) : bankSearch(topic);
+  if(cards.length < count && !named.length){   // top up from every subject's built-in banks
+    const have = new Set(cards.map(c=>norm(c[0])));
+    const extra = builtinSearch(topic).filter(c=>!have.has(norm(c[0]))).slice(0, Math.max(count*2, 12));
+    cards = cards.concat(extra);
+  }
   if(!cards.length) return {cards:[]};
   shuffleInPlace(cards);
   cards = cards.slice(0, count);
@@ -4572,7 +4977,7 @@ function generate(){
     return;
   }
   if(!res.cards.length){
-    aiError = `The on-device engine covers maths, science and vocabulary, and didn't recognise "${topic}". Try a maths drill (e.g. "8 times table", "division to 10"), a science topic (e.g. "water cycle", "solar system", "particle model"), "german" vocab, or switch the engine to Anthropic for open-ended topics.`;
+    aiError = `No built-in cards match "${topic}". Try a subject plus a topic (e.g. "spanish colours", "french verbs", "japanese animals", "english homophones"), a maths drill (e.g. "8 times table"), a science topic (e.g. "water cycle"), or switch the engine to Anthropic for open-ended topics.`;
     render(); return;
   }
   aiResults = res.cards;
@@ -6056,6 +6461,15 @@ function connectNote(){
 }
 
 /* ============================ nav ============================ */
+let lastView=null;
+// phone account sheet: the sidebar footer (profile, plan, sound, privacy) shown as a pop-up
+function toggleAcct(){ document.body.classList.toggle("acctopen"); }
+function closeAcct(){ document.body.classList.remove("acctopen"); }
+document.addEventListener("click", e=>{
+  if(!document.body.classList.contains("acctopen")) return;
+  if(e.target.closest("#sideFoot, #mAcct")) return;
+  closeAcct();
+});
 function go(v,arg){
   if(v==="create" && !arg) resetDraft();   // fresh create, drop any lingering edit state
   view=v;
@@ -6087,7 +6501,7 @@ const UI_KEY="study_studio_ui";
 let uiSideW=240;
 async function loadUI(){
   const r=await baseGet(UI_KEY);
-  if(r){ try{ const u=JSON.parse(r); if(u.sideW){ uiSideW=u.sideW; document.querySelector(".app").style.setProperty("--side-w", u.sideW+"px"); } if(u.soundOn===false) soundOn=false; }catch(e){} }
+  if(r){ try{ const u=JSON.parse(r); if(u.sideW){ uiSideW=u.sideW; document.querySelector(".app").style.setProperty("--side-w", u.sideW+"px"); document.documentElement.style.setProperty("--side-w", u.sideW+"px"); } if(u.soundOn===false) soundOn=false; }catch(e){} }
 }
 function saveUI(){ baseSet(UI_KEY, JSON.stringify({sideW:uiSideW, soundOn})); }
 function toggleSound(){ soundOn=!soundOn; if(soundOn) sfx("ping"); saveUI(); render(); }
@@ -6095,7 +6509,7 @@ function setupSidebarResize(){
   const app=document.querySelector(".app"), handle=document.getElementById("sideResize");
   if(!handle) return;
   let dragging=false;
-  const onMove=e=>{ if(!dragging) return; const w=Math.min(420,Math.max(170, e.clientX)); app.style.setProperty("--side-w", w+"px"); };
+  const onMove=e=>{ if(!dragging) return; const w=Math.min(420,Math.max(170, e.clientX)); app.style.setProperty("--side-w", w+"px"); document.documentElement.style.setProperty("--side-w", w+"px"); };
   const stop=()=>{ if(!dragging) return; dragging=false; handle.classList.remove("dragging"); document.body.style.userSelect="";
     uiSideW=parseInt(getComputedStyle(app).getPropertyValue("--side-w"))||240; saveUI(); };
   handle.addEventListener("mousedown", e=>{ dragging=true; handle.classList.add("dragging"); document.body.style.userSelect="none"; e.preventDefault(); });
@@ -6135,7 +6549,8 @@ function closeFocusPop(){ clearTimeout(focusTimer); const el=document.getElement
 function markAway(){
   if(view==="auth" || awaySince) return;        // already counting, or on the sign-in screen
   awaySince=Date.now();
-  document.title="👀 Come back and study, "+APP_NAME;
+  const studying = (view==="player" && play && play.phase!=="done") || (view==="exam" && exam && !exam.submitted);
+  if(studying) document.title="👀 Come back and study, "+APP_NAME;
 }
 function markBack(){
   document.title=APP_NAME;
@@ -6143,7 +6558,9 @@ function markBack(){
   if(!awaySince) return;
   const gone=Date.now()-awaySince;
   awaySince=null;
-  if(view!=="auth" && gone>=FOCUS_THRESHOLD_MS) showFocusPop(gone);
+  // only nudge mid-study; coming back to the home page or library is not "losing focus"
+  const studying = (view==="player" && play && play.phase!=="done") || (view==="exam" && exam && !exam.submitted);
+  if(studying && gone>=FOCUS_THRESHOLD_MS) showFocusPop(gone);
 }
 function setupFocusGuard(){
   document.addEventListener("visibilitychange", ()=>{ document.hidden ? markAway() : markBack(); });
