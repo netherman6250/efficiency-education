@@ -22,14 +22,92 @@ async function stripeGet(path, key) {
   return res.json();
 }
 
+const ENTITLING = ["active", "trialing", "past_due"]; // still let them in during a payment retry
+
+// Looks the email up at Stripe. Returns { active:true, plan, status, currentPeriodEnd }
+// or { active:false }; throws if Stripe can't be reached. Also used by ai-sets.js.
+async function lookupPremium(email, key) {
+  // The same email can map to more than one Stripe customer — check each.
+  const custs = await stripeGet(
+    "/customers?email=" + encodeURIComponent(email) + "&limit=100",
+    key
+  );
+
+  let sub = null; // first live subscription we find, if any
+
+  for (const c of custs.data || []) {
+    // 1) LIFETIME — a one-time (non-recurring) purchase. A Payment Link for a
+    //    one-time price checks out in "payment" mode, creating a Checkout
+    //    Session with mode:"payment". A paid one means they bought lifetime,
+    //    which never expires, so it wins over any subscription.
+    const sessions = await stripeGet(
+      "/checkout/sessions?customer=" + c.id + "&limit=100",
+      key
+    );
+    const paidOnce = (sessions.data || []).find(
+      (s) => s.mode === "payment" && s.payment_status === "paid"
+    );
+    if (paidOnce) {
+      return {
+        active: true,
+        plan: "lifetime",
+        status: "active",
+        currentPeriodEnd: null, // permanent — no expiry
+      };
+    }
+
+    // 2) SUBSCRIPTION — weekly / monthly / yearly. Remember the first live one.
+    if (!sub) {
+      const subs = await stripeGet(
+        "/subscriptions?customer=" + c.id + "&status=all&limit=100",
+        key
+      );
+      sub = (subs.data || []).find((s) => ENTITLING.includes(s.status)) || null;
+    }
+  }
+
+  if (sub) {
+    const item = sub.items && sub.items.data && sub.items.data[0];
+    const interval =
+      item && item.price && item.price.recurring && item.price.recurring.interval;
+    const plan =
+      interval === "week" ? "week" :
+      interval === "year" ? "year" :
+      interval === "month" ? "month" : "web";
+
+    return {
+      active: true,
+      plan,
+      status: sub.status,
+      // Newer Stripe API versions moved current_period_end onto the
+      // subscription item, so fall back to the item's value.
+      currentPeriodEnd:
+        (sub.current_period_end || (item && item.current_period_end) || 0) * 1000, // seconds → ms
+    };
+  }
+
+  return { active: false };
+}
+exports.lookupPremium = lookupPremium;
+
 exports.handler = async (event) => {
   const headers = { "Content-Type": "application/json", "Cache-Control": "no-store" };
+  const key = process.env.STRIPE_SECRET_KEY;
+
+  // GET = health check: says whether the server's Stripe key is a live or a test
+  // key (so you can confirm real payments will be recognised). Never shows the key.
+  if (event.httpMethod === "GET") {
+    const stripeMode =
+      !key ? "missing" :
+      /^(sk|rk)_live_/.test(key) ? "live" :
+      /^(sk|rk)_test_/.test(key) ? "test" : "unknown";
+    return { statusCode: 200, headers, body: JSON.stringify({ ok: true, stripeMode }) };
+  }
 
   if (event.httpMethod !== "POST") {
     return { statusCode: 405, headers, body: JSON.stringify({ error: "Use POST" }) };
   }
 
-  const key = process.env.STRIPE_SECRET_KEY;
   if (!key) {
     return { statusCode: 500, headers, body: JSON.stringify({ error: "Server not configured" }) };
   }
@@ -40,77 +118,9 @@ exports.handler = async (event) => {
     return { statusCode: 400, headers, body: JSON.stringify({ error: "email required" }) };
   }
 
-  const ENTITLING = ["active", "trialing", "past_due"]; // still let them in during a payment retry
-
   try {
-    // The same email can map to more than one Stripe customer — check each.
-    const custs = await stripeGet(
-      "/customers?email=" + encodeURIComponent(email) + "&limit=100",
-      key
-    );
-
-    let sub = null; // first live subscription we find, if any
-
-    for (const c of custs.data || []) {
-      // 1) LIFETIME — a one-time (non-recurring) purchase. A Payment Link for a
-      //    one-time price checks out in "payment" mode, creating a Checkout
-      //    Session with mode:"payment". A paid one means they bought lifetime,
-      //    which never expires, so it wins over any subscription.
-      const sessions = await stripeGet(
-        "/checkout/sessions?customer=" + c.id + "&limit=100",
-        key
-      );
-      const paidOnce = (sessions.data || []).find(
-        (s) => s.mode === "payment" && s.payment_status === "paid"
-      );
-      if (paidOnce) {
-        return {
-          statusCode: 200,
-          headers,
-          body: JSON.stringify({
-            active: true,
-            plan: "lifetime",
-            status: "active",
-            currentPeriodEnd: null, // permanent — no expiry
-          }),
-        };
-      }
-
-      // 2) SUBSCRIPTION — weekly / monthly / yearly. Remember the first live one.
-      if (!sub) {
-        const subs = await stripeGet(
-          "/subscriptions?customer=" + c.id + "&status=all&limit=100",
-          key
-        );
-        sub = (subs.data || []).find((s) => ENTITLING.includes(s.status)) || null;
-      }
-    }
-
-    if (sub) {
-      const item = sub.items && sub.items.data && sub.items.data[0];
-      const interval =
-        item && item.price && item.price.recurring && item.price.recurring.interval;
-      const plan =
-        interval === "week" ? "week" :
-        interval === "year" ? "year" :
-        interval === "month" ? "month" : "web";
-
-      return {
-        statusCode: 200,
-        headers,
-        body: JSON.stringify({
-          active: true,
-          plan,
-          status: sub.status,
-          // Newer Stripe API versions moved current_period_end onto the
-          // subscription item, so fall back to the item's value.
-          currentPeriodEnd:
-            (sub.current_period_end || (item && item.current_period_end) || 0) * 1000, // seconds → ms
-        }),
-      };
-    }
-
-    return { statusCode: 200, headers, body: JSON.stringify({ active: false }) };
+    const result = await lookupPremium(email, key);
+    return { statusCode: 200, headers, body: JSON.stringify(result) };
   } catch (err) {
     // Fail SAFE: on any error we return a non-200 so the app leaves premium
     // exactly as it was rather than wrongly locking a paying customer out.
