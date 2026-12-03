@@ -166,7 +166,7 @@ function keyCheck() {
   const raw = String(process.env.ANTHROPIC_API_KEY || "");
   const k = apiKey();
   if (!k) return "missing";
-  if (!/^sk-ant-api\d\d-[A-Za-z0-9_-]{20,}$/.test(k)) return "not_an_api_key";
+  if (!/^sk-ant-[a-z]+\d*-[A-Za-z0-9_-]{20,}$/.test(k)) return "not_an_api_key";   // api03 and usr keys both work
   return raw === k ? "ok" : "ok_after_trimming";
 }
 // Non-secret hints for fixing a bad paste: the key's public prefix type
