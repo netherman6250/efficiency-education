@@ -169,13 +169,20 @@ function keyCheck() {
   if (!/^sk-ant-api\d\d-[A-Za-z0-9_-]{20,}$/.test(k)) return "not_an_api_key";
   return raw === k ? "ok" : "ok_after_trimming";
 }
+// Non-secret hints for fixing a bad paste: the key's public prefix type
+// (e.g. "sk-ant-api03"), its length, and whether it has spaces inside.
+function keyHints() {
+  const k = apiKey();
+  const m = k.match(/^(sk-ant-[a-z]+\d*)-/);
+  return { kind: m ? m[1] : (k ? "unrecognised" : "none"), length: k.length, spacesInside: /\s/.test(k) };
+}
 
 exports.handler = async (event) => {
   connectLambda(event);
   const headers = { "Content-Type": "application/json", "Cache-Control": "no-store" };
 
   if (event.httpMethod === "GET") {
-    return reply(headers, { ok: true, configured: !!(apiKey() && Anthropic), key: keyCheck(), model: MODEL });
+    return reply(headers, { ok: true, configured: !!(apiKey() && Anthropic), key: keyCheck(), keyHints: keyCheck().startsWith("ok") ? undefined : keyHints(), model: MODEL });
   }
   if (event.httpMethod !== "POST") return reply(headers, { error: "Use POST" }, 405);
 
