@@ -3569,8 +3569,10 @@ function viewAuth(){
     </div>
     <div class="authcard">
       ${brand}
-      <h1 style="font-size:26px;margin-bottom:6px">${keepGuest?"Save your progress":"Sign in"}</h1>
-      <p style="color:var(--muted);font-size:14px;margin:0 0 20px">${keepGuest
+      <h1 style="font-size:26px;margin-bottom:6px">${pendingUpgrade?"Thanks for subscribing!":keepGuest?"Save your progress":"Sign in"}</h1>
+      <p style="color:var(--muted);font-size:14px;margin:0 0 20px">${pendingUpgrade
+        ? "Sign in with the email you paid with and Premium unlocks straight away."
+        : keepGuest
         ? "Enter your email and what you've studied so far is kept. No password needed."
         : "Enter your email to keep your progress on this device. Different email, different saved profile."}</p>
       <div class="field"><label>Email</label>
