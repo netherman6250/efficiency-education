@@ -156,12 +156,26 @@ function buildRequest(body, mode, count) {
 
 const reply = (headers, obj, statusCode = 200) => ({ statusCode, headers, body: JSON.stringify(obj) });
 
+// The key as pasted into Netlify, minus any spaces, line breaks or quote marks
+// that came along with the copy and paste.
+function apiKey() {
+  return String(process.env.ANTHROPIC_API_KEY || "").trim().replace(/^["'`]+|["'`]+$/g, "").trim();
+}
+// Says whether the key looks like an Anthropic API key, without revealing it.
+function keyCheck() {
+  const raw = String(process.env.ANTHROPIC_API_KEY || "");
+  const k = apiKey();
+  if (!k) return "missing";
+  if (!/^sk-ant-api\d\d-[A-Za-z0-9_-]{20,}$/.test(k)) return "not_an_api_key";
+  return raw === k ? "ok" : "ok_after_trimming";
+}
+
 exports.handler = async (event) => {
   connectLambda(event);
   const headers = { "Content-Type": "application/json", "Cache-Control": "no-store" };
 
   if (event.httpMethod === "GET") {
-    return reply(headers, { ok: true, configured: !!(process.env.ANTHROPIC_API_KEY && Anthropic), model: MODEL });
+    return reply(headers, { ok: true, configured: !!(apiKey() && Anthropic), key: keyCheck(), model: MODEL });
   }
   if (event.httpMethod !== "POST") return reply(headers, { error: "Use POST" }, 405);
 
@@ -197,7 +211,7 @@ exports.handler = async (event) => {
     if (!paid) return reply(headers, { ok: false, error: "not_premium" });
   }
 
-  if (!process.env.ANTHROPIC_API_KEY || !Anthropic) return reply(headers, { ok: false, error: "not_configured" });
+  if (!apiKey() || !Anthropic) return reply(headers, { ok: false, error: "not_configured" });
 
   // ---- what they want -------------------------------------------------------
   const mode = ["both", "questions", "answers"].includes(body.mode) ? body.mode : "both";
@@ -218,7 +232,7 @@ exports.handler = async (event) => {
 
   // ---- ask Claude -----------------------------------------------------------
   const rec = { at: Date.now(), email: isAdmin ? "admin" : email, topic: req.topic || "(answers for own cards)", mode, cards: 0, flagged: false };
-  const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, timeout: 8500, maxRetries: 0 });
+  const client = new Anthropic({ apiKey: apiKey(), timeout: 8500, maxRetries: 0 });
   let response;
   try {
     response = await client.messages.create({
