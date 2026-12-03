@@ -1150,12 +1150,15 @@ const APP_NAME = "Efficiency Education";
      week:     https://buy.stripe.com/test_7sY7sN4Zg3hB3ac4dNfnO02
      month:    https://buy.stripe.com/test_14AcN763kaK38uwaCbfnO03
      year:     https://buy.stripe.com/test_00w3cx1N405p4eg7pZfnO04
-     lifetime: https://buy.stripe.com/test_cNi28tdvM19t6mo11BfnO05 */
+     lifetime: https://buy.stripe.com/test_cNi28tdvM19t6mo11BfnO05
+   Old live prices, replaced 3 Dec 2026 (existing subscribers stay on them):
+     week A$1:  https://buy.stripe.com/5kQ9AM8HkcmPa9gfWYaIM03
+     year A$48: https://buy.stripe.com/dRm5kw9Lo4UngxE268aIM02 */
 const PAY_LINKS = {
-  week:     "https://buy.stripe.com/5kQ9AM8HkcmPa9gfWYaIM03",
-  month:    "https://buy.stripe.com/8x2eV64r43Qj818cKMaIM04",
-  year:     "https://buy.stripe.com/dRm5kw9Lo4UngxE268aIM02",
-  lifetime: "https://buy.stripe.com/dRmaEQ9Lo3Qjepwh12aIM00"
+  week:     "https://buy.stripe.com/28E7sE0aOfz1gxEdOQaIM05",   // A$2 a week
+  month:    "https://buy.stripe.com/8x2eV64r43Qj818cKMaIM04",   // A$4 a month
+  year:     "https://buy.stripe.com/bJeeV69Lo86z0yG8uwaIM06",   // A$40 a year
+  lifetime: "https://buy.stripe.com/dRmaEQ9Lo3Qjepwh12aIM00"    // A$140 once
 };
 
 let showUpgrade = false;
@@ -1482,9 +1485,9 @@ function renderModal(){
   const root=document.getElementById("modalRoot"); if(!root) return;
   if(!showUpgrade){ root.innerHTML=""; return; }
   const plans=[
-    {id:"week", price:"A$1", per:"per week", note:"Billed weekly", best:false},
+    {id:"week", price:"A$2", per:"per week", note:"Billed weekly", best:false},
     {id:"month", price:"A$4", per:"per month", note:"Billed monthly", best:true},
-    {id:"year", price:"A$48", per:"per year", note:"Billed once a year", best:false},
+    {id:"year", price:"A$40", per:"per year", note:"Billed once a year · 2 months free", best:false},
     {id:"lifetime", price:"A$140", per:"one-time", note:"Pay once, yours forever", best:false},
   ];
   const anyLink = Object.values(payLinks).some(u=>/^https?:\/\//i.test(u));
@@ -1493,7 +1496,7 @@ function renderModal(){
       <button class="modalx" aria-label="Close" onclick="closeUpgrade()">✕</button>
       <div class="premlock-badge" style="display:inline-block">✦ EFFICIENCY EDUCATION PREMIUM</div>
       <h1 style="font-size:26px;margin:12px 0 4px">Unlock everything</h1>
-      <p style="color:var(--muted);font-size:14px;margin:0 0 20px">Every question unlocked, subject insights, and the card maker.</p>
+      <p style="color:var(--muted);font-size:14px;margin:0 0 20px">Every question unlocked, subject insights, and the AI card maker.</p>
       <div class="plans">
         ${plans.map(p=>`<div class="plan ${p.best?"best":""}">
           ${p.best?'<div class="planbest">FLEXIBLE</div>':""}
@@ -1503,7 +1506,7 @@ function renderModal(){
         </div>`).join("")}
       </div>
       <div class="perklist">
-        <span>✓ Card maker: type a topic, get cards</span><span>✓ Subject insights</span>
+        <span>✓ AI card maker: any topic, written by Claude</span><span>✓ Subject insights</span>
         <span>✓ All questions unlocked</span><span>✓ Everything in the free plan</span>
       </div>
       ${(()=>{ const t=trialState();
@@ -3599,6 +3602,7 @@ async function renderAdmin(){
   const rows = await loadAllProfiles();
   const fb = await loadFeedback();
   adminStats = await loadStats();
+  adminAiLog = await loadAiLog();
   if(view!=="admin"){ stopTipRotation(); return; }
   stopTipRotation();
   document.getElementById("main").innerHTML = viewAdmin(rows, fb);
@@ -3654,7 +3658,35 @@ function viewAdmin(rows, fb){
     <div class="reviewitem">
       <div class="rvhead"><span class="rvq">${esc(f.message||"")}</span></div>
       <div class="rvopts"><div class="rvopt">${esc(f.email||"anonymous")} · ${relTime(f.date)}</div></div>
-    </div>`).join("")}</div>` : `<div class="empty"><h3>No feedback yet</h3><p>Messages sent from the Feedback button appear here.</p></div>`}`;
+    </div>`).join("")}</div>` : `<div class="empty"><h3>No feedback yet</h3><p>Messages sent from the Feedback button appear here.</p></div>`}
+  ${aiLogPanel()}`;
+}
+/* Admin: what people asked the AI card maker for (last 7 days), so anything
+   unsuitable can be spotted and the account banned. Flagged = the AI refused it. */
+let adminAiLog = null;
+async function loadAiLog(){
+  try{
+    const res=await fetch(AI_API,{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({action:"list", password: adminPassword||""})});
+    const d=await res.json();
+    if(d&&d.ok&&Array.isArray(d.requests)) return d.requests;
+  }catch(e){}
+  return null;
+}
+function aiLogPanel(){
+  const head=`<div class="head" style="margin-top:34px"><div class="eyebrow">AI card maker</div><h1>What people asked for</h1>
+    <p>Last 7 days. Topics are kept for 30 days so anything unsuitable can be spotted. <b>Flagged</b> means the AI refused the topic.</p></div>`;
+  if(!adminAiLog) return head+`<div class="note">Not available yet. It appears once the <b>ai-sets</b> function is deployed and you're signed in as admin.</div>`;
+  if(!adminAiLog.length) return head+`<div class="empty"><h3>No AI requests yet</h3><p>Topics people type into the AI card maker appear here.</p></div>`;
+  const flagged=adminAiLog.filter(r=>r.flagged).length;
+  return head+`<div class="strip"><div class="stat"><div class="k">Requests</div><div class="v">${adminAiLog.length}</div></div>
+      <div class="stat"><div class="k">Cards made</div><div class="v">${adminAiLog.reduce((n,r)=>n+(r.cards||0),0)}</div></div>
+      <div class="stat"><div class="k">Flagged</div><div class="v" style="color:${flagged?'var(--bad)':'inherit'}">${flagged}</div></div></div>
+    <div class="reviewlist">${adminAiLog.slice(0,100).map(r=>`
+      <div class="reviewitem"${r.flagged?' style="border-color:var(--bad)"':''}>
+        <div class="rvhead"><span class="rvq">${r.flagged?'<b style="color:var(--bad)">Flagged · </b>':''}${esc(r.topic||"")}</span></div>
+        <div class="rvopts"><div class="rvopt">${esc(r.email||"")} · ${esc(r.mode||"")} · ${r.cards||0} cards · ${relTime(r.at)}</div></div>
+      </div>`).join("")}</div>`;
 }
 
 /* ============================ HOME ============================ */
@@ -4772,10 +4804,10 @@ function viewCreate(){
   <div class="panel aibox${isPremium()?"":" locked"}">
     ${isPremium()?"":premiumOverlay("The card maker is a Premium feature.")}
     <h2>✷ Card maker</h2>
-    <div class="sub">Type a topic and get cards straight away, drawn from every subject's built-in question banks and a maths engine. It runs on this device, with no internet or key needed.</div>
+    <div class="sub">${aiEngine==='api'?"Type any topic and Claude, an AI made by Anthropic, writes the cards. Included with paid plans.":"Type a topic and get cards straight away, drawn from every subject's built-in question banks and a maths engine. It runs on this device, with no internet or key needed."}</div>
     <div class="field"><label>Engine</label>
       <div class="radios" id="aiEngineRadios">
-        ${[["device","Built-in (all subjects)"],["api","Anthropic AI (your own key)"]]
+        ${[["device","Built-in (all subjects)"],["api","AI by Claude (any topic)"]]
           .map(([k,l])=>`<div class="radio ${aiEngine===k?"on":""}" onclick="aiEngine='${k}';render()">${l}</div>`).join("")}
       </div>
     </div>
@@ -4794,23 +4826,17 @@ function viewCreate(){
     <label class="toggle"><input type="checkbox" ${aiUseHistory?"checked":""} onchange="aiUseHistory=this.checked"> Build on what I've done (uses your subjects & recent questions)</label>
     <div class="row" style="margin-top:16px">
       <button class="btn ai" id="aiBtn" onclick="generate()">${aiBusy?'<span class="spin"></span> Generating':(aiEngine==='device'?'Generate on device':'Generate cards')}</button>
-      <span class="note" style="margin:0;align-self:center">${aiEngine==='device'?'Covers all eight subjects':'Sends your topic to Anthropic'}</span>
+      <span class="note" style="margin:0;align-self:center">${aiEngine==='device'?'Covers all eight subjects':'Written by AI, so check the answers'}</span>
     </div>
     ${aiError?`<div class="errbox">${esc(aiError)}</div>`:""}
-    ${aiBusy?loadingBox("Writing your questions"):""}
+    ${aiBusy?loadingBox(aiProgress||"Writing your questions"):""}
     <div id="aiResults">${aiResultsHtml()}</div>
-    ${aiEngine==='api'?`<details class="aikey" ${(!hasStore && !userApiKey)?"open":""}>
-      <summary>Anthropic API key ${userApiKey?"· saved":"· required outside Claude"}</summary>
-      <div class="note" style="margin:8px 0 12px">
-        Inside Claude this works with no setup. In a downloaded copy, paste your own Anthropic API key, stored only on this device, sent straight to Anthropic.
-      </div>
-      <div class="two">
-        <div class="field"><label>API key</label>
-          <input id="aiKey" type="password" placeholder="sk-ant-" value="${esc(userApiKey)}" oninput="userApiKey=this.value;persistAiConfig()"></div>
-        <div class="field"><label>Model</label>
-          <input id="aiModel" placeholder="claude-haiku-4-5-20251001" value="${esc(userModel)}" oninput="userModel=this.value;persistAiConfig()"></div>
-      </div>
-    </details>`:""}
+    ${aiEngine==='api'?`<div class="note aisafe" style="margin-top:14px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line)">
+      <b>About AI cards.</b> These cards are written by Claude, an AI made by Anthropic, not by a person. AI can get things wrong,
+      so check answers against your class notes or textbook. Only type a study topic, never personal details like names,
+      addresses or phone numbers. If you're under 18, use this with a parent or carer's permission.
+      ${aiLeft!=null?`<br><span style="color:var(--muted)">${aiLeft} AI cards left today.</span>`:""}
+    </div>`:""}
     <div class="note">"Answers for my cards" fills blank answers on questions already staged below${aiEngine==='device'?", the on-device engine solves any arithmetic exactly and knows the science/vocab banks":""}. Everything else adds new cards.</div>
   </div>
 
@@ -5127,10 +5153,92 @@ function historyBlurb(){
   const base=S.questions.slice(0,6).map(q=>q.prompt);
   return `The learner has studied these subjects: ${subs.join(", ")||"general"}. Example questions they've worked with: ${[...recent,...base].slice(0,10).map(p=>`"${p}"`).join("; ")}.`;
 }
+/* On the website, AI cards come from our own server function (ai-sets), which
+   checks the person has a paid plan and keeps the Anthropic key off the page.
+   It writes at most 10 cards per request, so bigger sets take a few requests. */
+const AI_API = "/.netlify/functions/ai-sets";
+let aiLeft = null, aiProgress = "";
+const AI_ERRORS = {
+  not_premium: "AI cards come with a paid plan. If you've just paid, wait a minute, make sure you're signed in with the email you paid with, and try again.",
+  restricted: "This account can't use the AI card maker.",
+  daily_limit: "You've used today's AI cards. More are available after midnight (Sydney time).",
+  busy: "The AI card maker is busy right now. Please try again in a minute.",
+  unsuitable: "The AI card maker can't help with that topic. Try a school subject and topic, like \u201cYear 7 fractions\u201d or \u201cFrench food words\u201d.",
+  not_configured: "AI cards aren't switched on yet. Please check back soon.",
+  no_credit: "AI cards are paused right now. Please check back soon.",
+  bad_request: "Add a topic first.",
+  failed: "Couldn't make cards that time. Try rephrasing the topic.",
+  offline: "Couldn't reach the AI card maker. Check your internet connection and try again."
+};
+function aiConsentScreen(){
+  const el=document.getElementById("focusPop"); if(!el) return;
+  el.innerHTML=`<div class="focusbg"><div class="focuscard">
+    <div class="focusemoji">✷</div>
+    <h2 style="font-size:22px;margin:6px 0 4px">Before you use AI cards</h2>
+    <p style="color:var(--muted);font-size:14px;margin:0 0 10px">These cards are written by <b>Claude</b>, an AI made by Anthropic, not by a person. AI can make mistakes, so check the answers against your notes or textbook.</p>
+    <p style="color:var(--muted);font-size:14px;margin:0 0 18px">Only type a study topic, never personal details. Your topic is sent to Anthropic to write the cards, and kept on our server for 30 days so we can keep the tool safe.</p>
+    <button class="btn wide" onclick="aiConsentYes()">I'm 18 or over, or a parent or carer has said yes</button>
+    <button class="btn ghost wide" style="margin-top:8px" onclick="document.getElementById('focusPop').innerHTML=''">Not now</button>
+  </div></div>`;
+}
+function aiConsentYes(){ S.aiConsent=Date.now(); save(); document.getElementById("focusPop").innerHTML=""; runAI(); }
+async function aiCall(extra){
+  let res;
+  try{
+    res=await fetch(AI_API,{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({action:"generate", email:(profile&&profile.email)||"", password:(profile&&profile.admin)?(adminPassword||""):"", ...extra})});
+  }catch(e){ throw new Error("offline"); }
+  let d=null; try{ d=await res.json(); }catch(e){}
+  if(!d) throw new Error(res.status===404?"not_configured":"busy");
+  if(d.left!=null) aiLeft=d.left;
+  if(!d.ok) throw new Error(d.error||"failed");
+  return d;
+}
+async function runCloudAI(prompt, count){
+  if(!profile || profile.guest || !profile.email){
+    aiError="Sign in with the email you paid with to use AI cards."; render(); return;
+  }
+  const paid = profile.admin || (S.premium && S.premium.active && S.premium.source==="stripe");
+  if(!paid){ toast("AI cards come with a paid plan"); openUpgrade(); return; }
+  if(!S.aiConsent){ aiConsentScreen(); return; }
+  aiBusy=true; aiError=""; aiResults=[]; aiProgress=""; render();
+  try{
+    if(aiMode==="answers"){
+      const blanks=draft.staged.filter(x=>!x.answer||!x.answer.trim());
+      if(!blanks.length){ aiError="No staged cards are missing answers. Add some questions first, or switch mode."; return; }
+      let filled=0;
+      for(let i=0;i<blanks.length;i+=10){
+        const chunk=blanks.slice(i,i+10);
+        const d=await aiCall({mode:"answers", questions:chunk.map(b=>b.prompt)});
+        d.cards.forEach((r,k)=>{ if(chunk[k] && r.answer){ chunk[k].answer=r.answer; filled++; } });
+      }
+      toast(filled?"Answers filled in":"No answers came back"); return;
+    }
+    const out=[];
+    while(out.length<count){
+      const n=Math.min(10, count-out.length);
+      aiProgress = count>10 ? `Writing cards ${out.length+1} to ${out.length+n} of ${count}` : "Writing your questions";
+      render();
+      const d=await aiCall({mode:aiMode, topic:prompt, count:n, avoid:out.map(c=>c.prompt),
+        context: aiUseHistory ? historyBlurb() : ""});
+      if(!d.cards.length) break;
+      out.push(...d.cards);
+      aiResults=out.map(r=>({prompt:r.prompt, answer:r.answer||"", _keep:true}));
+    }
+    if(!out.length) aiError=AI_ERRORS.failed;
+  }catch(err){
+    const msg=AI_ERRORS[err.message]||AI_ERRORS.failed;
+    aiError = aiResults.length ? "Stopped early. "+msg : msg;
+  }finally{
+    aiBusy=false; aiProgress=""; render();
+    if(aiMode==="answers") refreshStaged();
+  }
+}
 async function runAI(){
-  const prompt=(document.getElementById("aiPrompt")?.value||"").trim();
+  const prompt=(document.getElementById("aiPrompt")?.value||aiTopic||"").trim();
   const count=parseInt(document.getElementById("aiCount")?.value||"5",10);
   if(aiMode!=="answers" && !prompt){ toast("Add a topic prompt"); return; }
+  if(!hasStore) return runCloudAI(prompt, count);   // the website: our server function, paid plans only
   aiBusy=true; aiError=""; aiResults=[]; render();
 
   let instruction;
