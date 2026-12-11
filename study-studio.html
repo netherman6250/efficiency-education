@@ -962,7 +962,8 @@
       <button data-view="create"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg><span class="lbl-txt">Create</span></button>
       <button data-view="tests"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg><span class="lbl-txt">Tests</span></button>
       <button data-view="comparison"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20V9M10 20V4M16 20v-7M22 20H2"/></svg><span class="lbl-txt">Compare</span></button>
-      <button data-view="connect"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 15l6-6"/><path d="M11 6l1-1a4 4 0 0 1 6 6l-1 1"/><path d="M13 18l-1 1a4 4 0 0 1-6-6l1-1"/></svg><span class="lbl-txt">Connect</span></button>
+      <!-- Connect (Google Classroom) is hidden for now; to bring it back, set CONNECT_TAB = true in the script and restore this button:
+      <button data-view="connect"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 15l6-6"/><path d="M11 6l1-1a4 4 0 0 1 6 6l-1 1"/><path d="M13 18l-1 1a4 4 0 0 1-6-6l1-1"/></svg><span class="lbl-txt">Connect</span></button> -->
       <button data-view="admin" id="navAdmin" style="display:none"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l7 4v5c0 4-3 7-7 9-4-2-7-5-7-9V7z"/><path d="M9 12l2 2 4-4"/></svg><span class="lbl-txt">Admin</span></button>
     </nav>
     <div class="side-foot" id="sideFoot"></div>
@@ -986,7 +987,6 @@
 <script>
 /* ============================ state ============================ */
 const KEY = "study_studio_v1";
-const PREBUILT_VERSION = 15;   // bump to push refreshed built-in content to existing profiles
 let S = { questions:[], sets:[], attempts:[] };
 let view = "home";
 let hasStore = typeof window.storage !== "undefined";
@@ -1009,7 +1009,7 @@ function migrate(){
       if(Array.isArray(q.right) && Array.isArray(q.left)){ q.mR=q.right; q.mL=q.left; }
       else { delete q.type; delete q.left; delete q.right; }   // damaged, back to a typed card
     }
-    if(q.type==="match" && !Array.isArray(q.right)) q.right=0;
+    if(q.type==="match" && Array.isArray(q.right)) q.right=0;   // only the old array form; a number is the real score
   });
   (S.questions||[]).forEach(ensureStats); (S.sets||[]).forEach(s=>{ if(!s.path) s.path = s.kind==="custom" ? ["My topics"] : []; }); if(!S.premium) S.premium={active:false}; if(!S.testAttempts) S.testAttempts=[]; if(!S.assignments) S.assignments=[]; if(!S.tracked) S.tracked=["classroom","eperfect","mathspace"]; }
 function newQuestion(prompt,answer,subject,origin){
@@ -1139,6 +1139,7 @@ function hideSplash(){
 
 /* ============================ premium & admin edit ============================ */
 const APP_NAME = "Efficiency Education";
+const CONNECT_TAB = false;   // the Connect (Google Classroom) tab is hidden; flip to true and restore its nav button to show it again
 
 /* ┌──────────────────────────────────────────────────────────────────────────┐
    │  STRIPE PAYMENT LINKS  ...  paste your three links between the quotes.   │
@@ -1416,11 +1417,22 @@ function setLocked(set){ return !isPremium() && setTier(set)==="locked"; }
 /* a question is hidden if the person cannot pay to see it yet */
 function qHidden(q, set){
   if(isPremium()) return false;
-  const s = set || S.sets.find(x=>x.questionIds && x.questionIds.includes(q.id));
+  const s = set || ownerSet(q);
   if(!s || s.kind==="custom") return false;
   return qLocked(q, s);
 }
-function ownerSet(q){ return S.sets.find(x=>x.questionIds && x.questionIds.includes(q.id)); }
+/* question id -> the first set that holds it (rebuilt when the sets change) */
+let _ownIdx=null, _ownSig="";
+function ownerSet(q){
+  if(!q) return undefined;
+  let n=0; for(const x of S.sets) n+=(x.questionIds?x.questionIds.length:0);
+  const sig=S.sets.length+":"+n+":"+(S.sets[S.sets.length-1]||{}).id;
+  if(!_ownIdx || _ownSig!==sig || _ownIdx.src!==S.sets){
+    const m=new Map(); for(const x of S.sets){ if(x.questionIds) for(const id of x.questionIds){ if(!m.has(id)) m.set(id,x); } }
+    _ownIdx={m, src:S.sets}; _ownSig=sig;
+  }
+  return _ownIdx.m.get(q.id);
+}
 function qLocked(q, set){
   if(isPremium()) return false;
   if(!q || q.origin==="created") return false;
@@ -1814,20 +1826,19 @@ async function touchRegistry(email){
 
 async function save(){
   if(!activeKey) return;            // guest → nothing persists
-  await baseSet(activeKey, JSON.stringify(S));
+  await baseSet(activeKey, JSON.stringify(packProfile(S)));
 }
 async function loadActive(guestWork){
   let loaded = false;
   const raw = await baseGet(activeKey);
-  if(raw){ try{ S = JSON.parse(raw); migrate(); loaded=true; }catch(e){} }
+  if(raw){ try{ S = unpackProfile(JSON.parse(raw)); migrate(); loaded=true; }catch(e){ console.error("couldn't read saved progress", e); } }
   if(!loaded){
     const legacy = await baseGet(KEY);   // one-time adoption of any pre-profile progress
-    if(legacy){ try{ S = JSON.parse(legacy); migrate(); await baseDel(KEY); loaded=true; }catch(e){} }
+    if(legacy){ try{ S = unpackProfile(JSON.parse(legacy)); migrate(); await baseDel(KEY); loaded=true; }catch(e){} }
   }
   if(!loaded && guestWork){ S = guestWork; loaded=true; }          // brand-new account: the guest session becomes it
   else if(loaded && guestWork){ mergeGuestWork(S, guestWork); }     // existing account: add the guest's work to it
   if(!loaded){ seed(); }
-  if(S.prebuiltV !== PREBUILT_VERSION) rebuildPrebuilt();   // existing profile → refresh built-in content
   await save();
 }
 /* Add a guest session's work to an existing account. Built-in sets and questions get
@@ -1960,68 +1971,251 @@ async function loadAllProfiles(){
   return [];
 }
 
-/* ============================ seed ============================ */
-function seed(){
-  const mk = (prompt,answer,subject,origin="prebuilt")=>({id:uid(),prompt,answer,subject,origin,createdAt:Date.now(),seen:0,answered:0,right:0,wrong:0,hintPending:false});
-  const q = [
-    mk("Hello (formal, German)","Guten Tag","German"),
-    mk("Good morning (German)","Guten Morgen","German"),
-    mk("Thank you (German)","Danke","German"),
-    mk("Please (German)","Bitte","German"),
-    mk("Goodbye (German)","Auf Wiedersehen","German"),
-    mk("How are you? (informal, German)","Wie geht's","German"),
-    mk("7 × 8","56","Maths"),
-    mk("7 × 6","42","Maths"),
-    mk("8 × 9","72","Maths"),
-    mk("8 × 7","56","Maths"),
-    mk("7 × 9","63","Maths"),
-    mk("8 × 6","48","Maths"),
-    mk("Closest planet to the Sun","Mercury","Science"),
-    mk("The Red Planet","Mars","Science"),
-    mk("Largest planet in the Solar System","Jupiter","Science"),
-    mk("Planet famous for its rings","Saturn","Science"),
-    mk("The planet we live on","Earth","Science"),
+/* ============================ built-in lessons ============================
+   Built-in sets and questions are generated from this file on every load. They are never
+   stored in anyone's saved progress: a profile keeps only the person's own sets and questions,
+   their attempts, and a small score table (bstats) for the built-in questions they've answered.
+   Every built-in question and set gets a stable id made from its content, so scores and past
+   attempts stay attached when lessons are added or reorganised. That also means there is no
+   version number to bump: change the lessons, deploy, and everyone gets them on their next visit.
+   How to add lessons: see ADD-LESSONS.md and the LESSONS list further down. */
+function buildStarterSets(){
+  const sets=[
+    ["German: Everyday Greetings","German",[["Hello (formal, German)","Guten Tag"],["Good morning (German)","Guten Morgen"],["Thank you (German)","Danke"],
+      ["Please (German)","Bitte"],["Goodbye (German)","Auf Wiedersehen"],["How are you? (informal, German)","Wie geht's"]]],
+    ["Maths: Times Tables (×7, ×8)","Maths",[["7 × 8","56"],["7 × 6","42"],["8 × 9","72"],["8 × 7","56"],["7 × 9","63"],["8 × 6","48"]]],
+    ["Science: The Solar System","Science",[["Closest planet to the Sun","Mercury"],["The Red Planet","Mars"],["Largest planet in the Solar System","Jupiter"],
+      ["Planet famous for its rings","Saturn"],["The planet we live on","Earth"]]]
   ];
-  S.questions = q;
-  const setOf = (name,subject,items)=>({id:uid(),name,subject,kind:"prebuilt",createdAt:Date.now(),questionIds:items.map(x=>x.id)});
-  const german = setOf("German: Everyday Greetings","German",q.slice(0,6));
-  const maths  = setOf("Maths: Times Tables (×7, ×8)","Maths",q.slice(6,12));
-  const sci    = setOf("Science: The Solar System","Science",q.slice(12,17));
-  S.sets = [german,maths,sci];
-  const day = 86400000, now = Date.now();
-  const att = (setId,total,accs,startDaysAgo)=>accs.map((a,i)=>({
-    id:uid(),setId,date:now-(startDaysAgo-i*3)*day,total,correct:Math.round(a/100*total),accuracy:a
-  }));
-  // dates chosen so the three most recent study days are today, yesterday, 2 days ago → 3-day streak
-  const on = (setId,total,acc,daysAgo)=>({id:uid(),setId,date:now-daysAgo*day,total,correct:Math.round(acc/100*total),accuracy:acc});
-  S.attempts = [];   // start with a clean history
-
-  buildPrebuilt();
-  buildLanguages();
-  buildGradeSets();
-  buildScienceDepth();
-  buildGrammarDepth();
-  buildOrderingSets();
-  buildSelectAndMatch();
-  consolidateSets();
-  diversifySets();
-  S.prebuiltV = PREBUILT_VERSION;
+  sets.forEach(([name,subject,cards])=>{
+    const ids=cards.map(c=>{ const o=newQuestion(c[0],c[1],subject,"prebuilt"); S.questions.push(o); return o.id; });
+    S.sets.push({id:uid(),name,subject,kind:"prebuilt",path:[],createdAt:0,questionIds:ids});
+  });
 }
-/* Refresh built-in (prebuilt) content on existing profiles without disturbing the user's own sets/progress */
-function rebuildPrebuilt(){
-  const removed = new Set(S.sets.filter(s=>s.kind==="prebuilt").map(s=>s.id));
-  S.sets = S.sets.filter(s=>s.kind!=="prebuilt");
-  const used = new Set(); S.sets.forEach(s=>s.questionIds.forEach(id=>used.add(id)));
-  S.questions = S.questions.filter(q=>used.has(q.id));         // drop now-orphaned prebuilt questions
-  S.attempts  = S.attempts.filter(a=>!removed.has(a.setId));   // drop attempts on removed prebuilt sets
-  buildPrebuilt();
-  buildLanguages();
-  buildGradeSets();
-  buildScienceDepth();
-  buildGrammarDepth();
-  buildOrderingSets();
-  diversifySets();
-  S.prebuiltV = PREBUILT_VERSION;
+/* 53-bit string hash (cyrb53), used for the stable ids */
+function hash53(str, seed=0){
+  let h1=0xdeadbeef^seed, h2=0x41c6ce57^seed;
+  for(let i=0;i<str.length;i++){ const ch=str.charCodeAt(i); h1=Math.imul(h1^ch,2654435761); h2=Math.imul(h2^ch,1597334677); }
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+  h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+  return 4294967296*(2097151&h2)+(h1>>>0);
+}
+/* Give every built-in question an id from its content (run before diversifySets, which only
+   changes how a card is shown, so a card keeps its id when the display format changes). */
+function assignBuiltinQuestionIds(){
+  const seen=new Map(), remap=new Map();
+  S.questions.forEach(q=>{
+    if(q.origin!=="prebuilt") return;
+    const base="b"+hash53([q.subject,q.type||"",q.prompt,q.answer,
+      JSON.stringify(q.opts||null),q.a??"",JSON.stringify(q.order||null),JSON.stringify(q.mL||null),JSON.stringify(q.mR||null)].join("\u0001")).toString(36);
+    const n=(seen.get(base)||0)+1; seen.set(base,n);
+    const id = n===1 ? base : base+"~"+n;     // identical cards in different sets each keep their own id
+    remap.set(q.id,id); q.id=id;
+  });
+  S.sets.forEach(set=>{ set.questionIds=set.questionIds.map(id=>remap.get(id)||id); });
+  _qIdxSrc=null;   // ids changed, so the lookup index must be rebuilt
+}
+function assignBuiltinSetIds(){
+  const seen=new Map();
+  S.sets.forEach(set=>{
+    if(set.kind!=="prebuilt") return;
+    const base="bs"+hash53(stableSetKey(set)).toString(36);
+    const n=(seen.get(base)||0)+1; seen.set(base,n);
+    set.id = n===1 ? base : base+"~"+n;
+    set.createdAt=0;
+  });
+}
+let _builtinCache=null;
+function builtinContent(){
+  if(!_builtinCache){
+    const keep=S;
+    try{
+      S={questions:[],sets:[],attempts:[]};
+      buildStarterSets();
+      buildPrebuilt();
+      buildLanguages();
+      buildGradeSets();
+      buildScienceDepth();
+      buildGrammarDepth();
+      buildOrderingSets();
+      buildSelectAndMatch();
+      consolidateSets();
+      buildLessons();            // the LESSONS list, added after merging so a new lesson never reshuffles existing sets
+      assignBuiltinQuestionIds();
+      diversifySets();
+      assignBuiltinSetIds();
+      S.questions.forEach(q=>{ q.createdAt=0; });
+      _builtinCache=JSON.stringify({questions:S.questions, sets:S.sets});
+    } finally { S=keep; _qIdxSrc=null; }
+  }
+  return JSON.parse(_builtinCache);   // a fresh copy each time, because scores are written onto the question objects
+}
+/* A fresh profile: the built-in lessons and nothing else */
+function seed(){
+  const B=builtinContent();
+  S={questions:B.questions, sets:B.sets, attempts:[]};
+  migrate();
+}
+
+/* ---- saving: only the person's own work and their scores on built-in questions ---- */
+function packProfile(src){
+  const out=Object.assign({}, src), bstats={};
+  out.questions=[];
+  (src.questions||[]).forEach(q=>{
+    if(q.origin==="prebuilt"){ if(q.right||q.wrong||q.hintPending) bstats[q.id]=[q.right||0, q.wrong||0, q.hintPending?1:0]; }
+    else out.questions.push(q);
+  });
+  out.sets=(src.sets||[]).filter(x=>x.kind!=="prebuilt");
+  out.bstats=bstats; out.fmt=2;
+  return out;
+}
+/* Turn saved data back into a full profile (built-in lessons + the person's own work).
+   Also converts profiles saved before Dec 2026, which stored a full copy of every built-in question. */
+function unpackProfile(data){
+  const B=builtinContent();
+  if(data.fmt===2){
+    const byId=new Map(B.questions.map(q=>[q.id,q]));
+    Object.entries(data.bstats||{}).forEach(([id,v])=>{ const q=byId.get(id); if(q){ q.right=v[0]||0; q.wrong=v[1]||0; q.hintPending=!!v[2]; } });
+    const own=data; delete own.bstats;
+    own.questions=[...B.questions, ...(own.questions||[]).filter(q=>!byId.has(q.id))];
+    own.sets=[...B.sets, ...(own.sets||[]).filter(x=>x.kind!=="prebuilt")];
+    return own;
+  }
+  return convertOldProfile(data, B);
+}
+function convertOldProfile(old, B){
+  const loose=x=>String(x||"").replace(/[_\s]+/g,"");   // so a card whose missing "___" was added still matches
+  const ck=q=>(q.subject||"")+"\u0001"+loose(q.prompt)+"\u0001"+loose(q.answer);
+  const newByKey=new Map(); B.questions.forEach(q=>{ const k=ck(q); if(!newByKey.has(k)) newByKey.set(k,q); });
+  const oldQ=new Map((old.questions||[]).map(q=>[q.id,q]));
+  const qMap=new Map();   // old built-in question id -> new built-in question
+  (old.questions||[]).forEach(q=>{
+    if(q.origin!=="prebuilt") return;
+    const n=newByKey.get(ck(q)); if(!n) return;
+    qMap.set(q.id,n);
+    n.right=(n.right||0)+(q.right||0); n.wrong=(n.wrong||0)+(q.wrong||0); if(q.hintPending) n.hintPending=true;
+  });
+  const newSetByKey=new Map(B.sets.map(x=>[stableSetKey(x),x]));
+  const setMap=new Map(), keepSets=[], keepQs=new Map();
+  (old.sets||[]).forEach(x=>{
+    if(x.kind!=="prebuilt"){ keepSets.push(x); return; }
+    const ids=x.questionIds||[];
+    // a built-in set the person added their own cards to becomes one of their own sets, so nothing they wrote is lost
+    if(ids.some(id=>{ const q=oldQ.get(id); return q && q.origin!=="prebuilt"; })){
+      const copy=Object.assign({}, x, {id:uid(), kind:"custom", path:["My topics"]});
+      copy.questionIds=ids.map(id=>{ const q=oldQ.get(id); if(!q) return null;
+        if(q.origin!=="prebuilt") return id;
+        const n=qMap.get(id); if(n) return n.id;
+        const c=Object.assign({}, q, {id:uid(), origin:"created"}); keepQs.set(c.id,c); return c.id; }).filter(Boolean);
+      keepSets.push(copy); setMap.set(x.id, copy.id); return;
+    }
+    let target=newSetByKey.get(stableSetKey(x));
+    if(!target){   // renamed or merged since: pick the built-in set that shares the most questions
+      const mine=new Set(ids.map(id=>qMap.get(id)).filter(Boolean).map(q=>q.id)); let best=0;
+      if(mine.size) B.sets.forEach(b=>{ const k=b.questionIds.filter(id=>mine.has(id)).length; if(k>best && k>=mine.size/2){ best=k; target=b; } });
+    }
+    if(target) setMap.set(x.id, target.id);
+  });
+  (old.questions||[]).forEach(q=>{ if(q.origin!=="prebuilt") keepQs.set(q.id,q); });
+  const out=Object.assign({}, old);
+  out.questions=[...B.questions, ...keepQs.values()];
+  out.sets=[...B.sets, ...keepSets];
+  out.attempts=(old.attempts||[]).map(a=> setMap.has(a.setId) ? Object.assign({}, a, {setId:setMap.get(a.setId)}) : a);
+  delete out.prebuiltV;
+  return out;
+}
+
+/* ============================ LESSONS: add new built-in lessons here ============================
+   Each entry becomes one set in the Library, at Subject › path › name. Add one, deploy, and every
+   visitor has it on their next visit; nobody's progress is touched. Full guide: ADD-LESSONS.md.
+     subject  Maths, Science, English, German, Spanish, French, Chinese, Japanese or Grade Sets
+     path     topic folders, e.g. ["Year 8","Earth science"]  ([] puts it straight under the subject)
+     name     the set's name (keep it unique within its folder)
+     cards    any mix of:
+       ["Question", "Answer"]                          typed answer (may be shown as multiple choice for variety)
+       {q:"Question", opts:["right","wrong","wrong"], a:0}   multiple choice; a = position of the right option, from 0
+       {q:"Statement", tf:true}  or  {q:"Statement", tf:false}   true or false
+       {q:"Put these in order…", order:["first","second","third"]}
+   Chinese and Japanese answers are written "字 (romanisation)"; either part is accepted when typed.
+   Free or Premium is decided automatically from the set's name and folder (about 1 in 4 sets free,
+   1 in 4 Premium, the rest free apart from a question or two). */
+const LESSONS = [
+  {subject:"Chinese", path:["Grammar","Verbs"], name:"Everyday verbs", cards:[
+    ["to be (Chinese)","是 (shì)"], ["to have (Chinese)","有 (yǒu)"], ["to eat (Chinese)","吃 (chī)"], ["to drink (Chinese)","喝 (hē)"],
+    ["to go (Chinese)","去 (qù)"], ["to come (Chinese)","来 (lái)"], ["to look / to watch (Chinese)","看 (kàn)"], ["to speak (Chinese)","说 (shuō)"],
+    ["to like (Chinese)","喜欢 (xǐhuan)"], ["to study (Chinese)","学习 (xuéxí)"], ["to do / to make (Chinese)","做 (zuò)"],
+    {q:"Which word makes most verbs negative? 我___吃肉。(I don't eat meat.)", opts:["不 (bù)","没 (méi)","吗 (ma)"], a:0},
+    {q:"Which word makes 有 negative? 我___有猫。(I don't have a cat.)", opts:["没 (méi)","不 (bù)","很 (hěn)"], a:0},
+    {q:"Which word shows something has happened? 我吃饭___。(I have eaten.)", opts:["了 (le)","吗 (ma)","的 (de)"], a:0},
+    {q:"Chinese verbs change their ending for I, you and he. True or false?", tf:false}
+  ]},
+  {subject:"Chinese", path:["Grammar","Nouns"], name:"Measure words and plurals", cards:[
+    {q:"Which measure word goes with people? 三___人", opts:["个 (gè)","本 (běn)","只 (zhī)"], a:0},
+    {q:"Which measure word goes with books? 两___书", opts:["本 (běn)","个 (gè)","杯 (bēi)"], a:0},
+    {q:"Which measure word goes with cups of a drink? 一___茶", opts:["杯 (bēi)","本 (běn)","张 (zhāng)"], a:0},
+    {q:"Which measure word goes with flat things, like paper? 一___纸", opts:["张 (zhāng)","本 (běn)","个 (gè)"], a:0},
+    {q:"Which measure word goes with many animals, like cats? 一___猫", opts:["只 (zhī)","本 (běn)","张 (zhāng)"], a:0},
+    {q:"Which word means \"two\" before a measure word? ___个人 (two people)", opts:["两 (liǎng)","二 (èr)","双 (shuāng)"], a:0},
+    ["we (Chinese)","我们 (wǒmen)"], ["you, more than one person (Chinese)","你们 (nǐmen)"], ["they (Chinese)","他们 (tāmen)"],
+    ["my (Chinese)","我的 (wǒ de)"], ["your, one person (Chinese)","你的 (nǐ de)"],
+    {q:"Chinese nouns usually stay the same for one or many. True or false?", tf:true}
+  ]},
+  {subject:"Chinese", path:["Grammar","Sentence structure"], name:"Questions and word order", cards:[
+    {q:"Which word turns a sentence into a yes/no question? 你是学生___？", opts:["吗 (ma)","了 (le)","的 (de)"], a:0},
+    ["What? (Chinese)","什么 (shénme)"], ["Who? (Chinese)","谁 (shéi)"], ["Where? (Chinese)","哪里 (nǎlǐ)"],
+    ["Why? (Chinese)","为什么 (wèishénme)"], ["How many? (small numbers, Chinese)","几 (jǐ)"],
+    {q:"Put the words in order: I study at school.", order:["我","在学校","学习"]},
+    {q:"Put the words in order: He doesn't drink coffee.", order:["他","不","喝","咖啡"]},
+    {q:"In Chinese, where does a time word like 今天 (today) go?", opts:["Before the verb","At the very end","Between the verb and the object"], a:0},
+    {q:"In 他很高 (he is tall), what is 很 doing?", opts:["Joining he and tall (it can mean very)","Making it a question","Showing the past"], a:0},
+    {q:"Chinese sentences usually go subject, verb, object, like English. True or false?", tf:true}
+  ]},
+  {subject:"Japanese", path:["Grammar","Verbs"], name:"Polite verbs (-masu)", cards:[
+    ["to eat, polite form (Japanese)","食べます (tabemasu)"], ["to drink, polite form (Japanese)","飲みます (nomimasu)"], ["to go, polite form (Japanese)","行きます (ikimasu)"],
+    ["to come, polite form (Japanese)","来ます (kimasu)"], ["to watch / to see, polite form (Japanese)","見ます (mimasu)"], ["to do, polite form (Japanese)","します (shimasu)"],
+    ["to read, polite form (Japanese)","読みます (yomimasu)"], ["to write, polite form (Japanese)","書きます (kakimasu)"], ["to buy, polite form (Japanese)","買います (kaimasu)"],
+    {q:"How do you say \"I don't eat\" (polite)?", opts:["食べません (tabemasen)","食べました (tabemashita)","食べましょう (tabemashō)"], a:0},
+    {q:"How do you say \"I ate\" (polite)?", opts:["食べました (tabemashita)","食べません (tabemasen)","食べます (tabemasu)"], a:0},
+    {q:"What does 食べましょう (tabemashō) mean?", opts:["Let's eat","I didn't eat","I'm eating now"], a:0},
+    {q:"Japanese verbs change for I, you and he. True or false?", tf:false}
+  ]},
+  {subject:"Japanese", path:["Grammar","Nouns"], name:"This, that, mine and counters", cards:[
+    ["this one, near me (Japanese)","これ (kore)"], ["that one, near you (Japanese)","それ (sore)"], ["that one, over there (Japanese)","あれ (are)"],
+    {q:"Which particle shows who something belongs to? わたし___ほん (my book)", opts:["の (no)","を (o)","で (de)"], a:0},
+    {q:"Which counter is used for flat things, like paper? 一___", opts:["枚 (mai)","本 (hon)","匹 (hiki)"], a:0},
+    {q:"Which counter is used for long, thin things, like pens? 一___", opts:["本 (hon)","枚 (mai)","冊 (satsu)"], a:0},
+    {q:"Which counter is used for small animals, like cats? 一___", opts:["匹 (hiki)","枚 (mai)","冊 (satsu)"], a:0},
+    {q:"Which counter is used for books? 一___", opts:["冊 (satsu)","本 (hon)","匹 (hiki)"], a:0},
+    ["one person (Japanese)","一人 (hitori)"], ["two people (Japanese)","二人 (futari)"],
+    {q:"Japanese nouns usually stay the same for one or many. True or false?", tf:true}
+  ]},
+  {subject:"Japanese", path:["Grammar","Sentence structure"], name:"Particles and word order", cards:[
+    {q:"Which particle marks the topic? わたし___がくせいです。(I am a student.)", opts:["は (wa)","を (o)","に (ni)"], a:0},
+    {q:"Which particle marks the thing being eaten? りんご___たべます。(I eat an apple.)", opts:["を (o)","は (wa)","で (de)"], a:0},
+    {q:"Which particle shows where you're going? がっこう___いきます。(I go to school.)", opts:["に (ni)","を (o)","の (no)"], a:0},
+    {q:"Which particle shows where something happens? としょかん___よみます。(I read at the library.)", opts:["で (de)","を (o)","の (no)"], a:0},
+    {q:"Which particle turns a sentence into a question? がくせいです___。", opts:["か (ka)","の (no)","を (o)"], a:0},
+    {q:"Where does the verb usually go in a Japanese sentence?", opts:["At the end","At the start","Straight after the topic"], a:0},
+    {q:"Put the words in order: I eat sushi.", order:["わたしは","すしを","たべます"]},
+    ["What? (Japanese)","なに (nani)"], ["Where? (Japanese)","どこ (doko)"], ["Who? (Japanese)","だれ (dare)"], ["When? (Japanese)","いつ (itsu)"]
+  ]}
+];
+function buildLessons(){
+  const scriptOf=a=>String(a||"").replace(/\s*[(（][^()（）]*[)）]\s*$/,"").trim();
+  const foreign=s=>!["Maths","Science","English","Grade Sets"].includes(s) && LANG_CODE[s];
+  LESSONS.forEach(L=>{
+    const ids=(L.cards||[]).map(c=>{
+      let o;
+      if(Array.isArray(c)) o=newQuestion(c[0], c[1], L.subject, "prebuilt");
+      else if(Array.isArray(c.opts)){ o=newQuestion(c.q, c.opts[c.a||0], L.subject, "prebuilt"); o.type="mc"; o.opts=c.opts.slice(); o.a=c.a||0; }
+      else if(typeof c.tf==="boolean"){ o=newQuestion(c.q, c.tf?"True":"False", L.subject, "prebuilt"); o.type="tf"; o.opts=["True","False"]; o.a=c.tf?0:1; }
+      else if(Array.isArray(c.order)){ o=newQuestion(c.q, c.order.join(", "), L.subject, "prebuilt"); o.type="order"; o.order=c.order.slice(); }
+      else return null;
+      if(foreign(L.subject) && (!o.type || o.type==="mc")){ o.speak=scriptOf(o.answer); o.speakLang=LANG_CODE[L.subject]; }
+      S.questions.push(o); return o.id;
+    }).filter(Boolean);
+    if(ids.length) S.sets.push({id:uid(), name:L.name, subject:L.subject, kind:"prebuilt", path:(L.path||[]).slice(), createdAt:0, questionIds:ids});
+  });
 }
 
 /* ---- prebuilt Science / Language / Maths, Year 1-6 ---- */
@@ -2303,7 +2497,7 @@ const LANGDATA = {
     {tier:4,items:[["to eat","食べる (taberu)"],["to drink","飲む (nomu)"],["to go","行く (iku)"],["to see","見る (miru)"],["to speak","話す (hanasu)"],["to read","読む (yomu)"],["to write","書く (kaku)"],["to run","走る (hashiru)"],["to sleep","寝る (neru)"],["to do","する (suru)"]]},
     {tier:4,items:[["big","大きい (ōkii)"],["small","小さい (chiisai)"],["good","いい (ii)"],["bad","悪い (warui)"],["hot","暑い (atsui)"],["cold","寒い (samui)"],["new","新しい (atarashii)"],["old","古い (furui)"],["delicious","おいしい (oishii)"],["fast","速い (hayai)"]]},
     {tier:4,items:[["January","一月 (ichigatsu)"],["February","二月 (nigatsu)"],["March","三月 (sangatsu)"],["April","四月 (shigatsu)"],["May","五月 (gogatsu)"],["June","六月 (rokugatsu)"],["July","七月 (shichigatsu)"],["August","八月 (hachigatsu)"],["September","九月 (kugatsu)"],["October","十月 (jūgatsu)"],["November","十一月 (jūichigatsu)"],["December","十二月 (jūnigatsu)"]]},
-    {tier:5,items:[["My name is","私はです (watashi wa desu)"],["I don't understand","分かりません (wakarimasen)"],["What is your name?","お名前は何ですか (onamae wa nan desu ka)"],["Where is?","はどこですか ( wa doko desu ka)"],["How much is it?","いくらですか (ikura desu ka)"],["Please give me","をください ( o kudasai)"],["See you later","また後で (mata ato de)"],["Excuse me","すみません (sumimasen)"],["Good luck","頑張って (ganbatte)"],["I love you","愛してる (aishiteru)"]]}
+    {tier:5,items:[["My name is …","私は〜です (watashi wa ~ desu)"],["I don't understand","分かりません (wakarimasen)"],["What is your name?","お名前は何ですか (onamae wa nan desu ka)"],["Where is …?","〜はどこですか (~ wa doko desu ka)"],["How much is it?","いくらですか (ikura desu ka)"],["Please give me …","〜をください (~ o kudasai)"],["See you later","また後で (mata ato de)"],["Excuse me","すみません (sumimasen)"],["Good luck","頑張って (ganbatte)"],["I love you","愛してる (aishiteru)"]]}
   ]},
   English:{ literacy:true, themes:[
     {tier:1,items:[["A word meaning 'happy'","joyful"],["A word meaning 'big'","large"],["A word meaning 'small'","tiny"],["A word meaning 'fast'","quick"],["A word meaning 'angry'","furious"],["A word meaning 'smart'","clever"],["A word meaning 'pretty'","beautiful"],["A word meaning 'scared'","afraid"],["A word meaning 'begin'","start"],["A word meaning 'end'","finish"]]},
@@ -2318,10 +2512,10 @@ const THEME_NAMES = ["Greetings & phrases","Colours","Family","Food & drink","An
 const EN_THEME = [["Synonyms",["Vocabulary"]],["Opposites",["Vocabulary"]],["Plurals",["Grammar"]],["Everyday words",["Vocabulary"]],["Spelling",["Spelling"]],["Grammar & usage",["Grammar"]]];
 const GRAMMAR = {
   German:[
-    {name:"sein (to be)", path:["Grammar","Verbs"], cards:[["'I am' (ich ___)","bin"],["'you are' (du ___)","bist"],["'he/she is' (er/sie )","ist"],["'we are' (wir ___)","sind"],["'you all are' (ihr ___)","seid"],["'they are' (sie ___)","sind"]]},
-    {name:"haben (to have)", path:["Grammar","Verbs"], cards:[["'I have' (ich ___)","habe"],["'you have' (du ___)","hast"],["'he/she has' (er/sie )","hat"],["'we have' (wir ___)","haben"],["'you all have' (ihr ___)","habt"],["'they have' (sie ___)","haben"]]},
-    {name:"machen (to do/make)", path:["Grammar","Verbs","Regular present"], cards:[["'I make' (ich ___)","mache"],["'you make' (du ___)","machst"],["'he/she makes' (er/sie )","macht"],["'we make' (wir ___)","machen"],["'you all make' (ihr ___)","macht"],["'they make' (sie ___)","machen"]]},
-    {name:"können (can)", path:["Grammar","Verbs","Modal verbs"], cards:[["'I can' (ich ___)","kann"],["'you can' (du ___)","kannst"],["'he/she can' (er/sie )","kann"],["'we can' (wir ___)","können"],["'you all can' (ihr ___)","könnt"],["'they can' (sie ___)","können"]]},
+    {name:"sein (to be)", path:["Grammar","Verbs"], cards:[["'I am' (ich ___)","bin"],["'you are' (du ___)","bist"],["'he/she is' (er/sie ___)","ist"],["'we are' (wir ___)","sind"],["'you all are' (ihr ___)","seid"],["'they are' (sie ___)","sind"]]},
+    {name:"haben (to have)", path:["Grammar","Verbs"], cards:[["'I have' (ich ___)","habe"],["'you have' (du ___)","hast"],["'he/she has' (er/sie ___)","hat"],["'we have' (wir ___)","haben"],["'you all have' (ihr ___)","habt"],["'they have' (sie ___)","haben"]]},
+    {name:"machen (to do/make)", path:["Grammar","Verbs","Regular present"], cards:[["'I make' (ich ___)","mache"],["'you make' (du ___)","machst"],["'he/she makes' (er/sie ___)","macht"],["'we make' (wir ___)","machen"],["'you all make' (ihr ___)","macht"],["'they make' (sie ___)","machen"]]},
+    {name:"können (can)", path:["Grammar","Verbs","Modal verbs"], cards:[["'I can' (ich ___)","kann"],["'you can' (du ___)","kannst"],["'he/she can' (er/sie ___)","kann"],["'we can' (wir ___)","können"],["'you all can' (ihr ___)","könnt"],["'they can' (sie ___)","können"]]},
     {name:"Gender & articles", path:["Grammar","Nouns"], cards:[["der, die or das. Hund?","der"],["der, die or das. Katze?","die"],["der, die or das. Auto?","das"],["der, die or das. Buch?","das"],["der, die or das. Mann?","der"],["der, die or das. Frau?","die"],["der, die or das. Kind?","das"],["der, die or das. Tisch?","der"]]},
     {name:"Possessives", path:["Grammar","Nouns"], cards:[["'my'","mein"],["'your' (informal)","dein"],["'his'","sein"],["'her'","ihr"],["'our'","unser"],["'their'","ihr"]]},
     {name:"Nominative pronouns", path:["Grammar","Cases","Nominative"], cards:[["'I' (subject)","ich"],["'you' (informal)","du"],["'he'","er"],["'she'","sie"],["'it'","es"],["'we'","wir"],["'you all'","ihr"],["'they'","sie"]]},
@@ -2331,22 +2525,22 @@ const GRAMMAR = {
     {name:"Dative articles", path:["Grammar","Cases","Dative"], cards:[["Dative of 'der'","dem"],["Dative of 'die'","der"],["Dative of 'das'","dem"],["Dative plural of 'die'","den"],["'with the dog', mit ___ Hund","dem"]]}
   ],
   Spanish:[
-    {name:"ser (to be)", path:["Grammar","Verbs"], cards:[["'I am' (yo ___)","soy"],["'you are' (tú ___)","eres"],["'he/she is' (él/ella )","es"],["'we are' (nosotros ___)","somos"],["'you all are' (vosotros ___)","sois"],["'they are' (ellos ___)","son"]]},
-    {name:"estar (to be)", path:["Grammar","Verbs"], cards:[["'I am' (yo ___)","estoy"],["'you are' (tú ___)","estás"],["'he/she is' (él/ella )","está"],["'we are' (nosotros ___)","estamos"],["'you all are' (vosotros ___)","estáis"],["'they are' (ellos ___)","están"]]},
-    {name:"tener (to have)", path:["Grammar","Verbs"], cards:[["'I have' (yo ___)","tengo"],["'you have' (tú ___)","tienes"],["'he/she has' (él/ella )","tiene"],["'we have' (nosotros ___)","tenemos"],["'you all have' (vosotros ___)","tenéis"],["'they have' (ellos ___)","tienen"]]},
-    {name:"ir (to go)", path:["Grammar","Verbs"], cards:[["'I go' (yo ___)","voy"],["'you go' (tú ___)","vas"],["'he/she goes' (él/ella )","va"],["'we go' (nosotros ___)","vamos"],["'you all go' (vosotros ___)","vais"],["'they go' (ellos ___)","van"]]},
-    {name:"hablar (to speak)", path:["Grammar","Verbs","Regular -ar"], cards:[["'I speak' (yo ___)","hablo"],["'you speak' (tú ___)","hablas"],["'he/she speaks' (él/ella )","habla"],["'we speak' (nosotros ___)","hablamos"],["'you all speak' (vosotros ___)","habláis"],["'they speak' (ellos ___)","hablan"]]},
+    {name:"ser (to be)", path:["Grammar","Verbs"], cards:[["'I am' (yo ___, ser)","soy"],["'you are' (tú ___, ser)","eres"],["'he/she is' (él/ella ___, ser)","es"],["'we are' (nosotros ___, ser)","somos"],["'you all are' (vosotros ___, ser)","sois"],["'they are' (ellos ___, ser)","son"]]},
+    {name:"estar (to be)", path:["Grammar","Verbs"], cards:[["'I am' (yo ___, estar)","estoy"],["'you are' (tú ___, estar)","estás"],["'he/she is' (él/ella ___, estar)","está"],["'we are' (nosotros ___, estar)","estamos"],["'you all are' (vosotros ___, estar)","estáis"],["'they are' (ellos ___, estar)","están"]]},
+    {name:"tener (to have)", path:["Grammar","Verbs"], cards:[["'I have' (yo ___)","tengo"],["'you have' (tú ___)","tienes"],["'he/she has' (él/ella ___)","tiene"],["'we have' (nosotros ___)","tenemos"],["'you all have' (vosotros ___)","tenéis"],["'they have' (ellos ___)","tienen"]]},
+    {name:"ir (to go)", path:["Grammar","Verbs"], cards:[["'I go' (yo ___)","voy"],["'you go' (tú ___)","vas"],["'he/she goes' (él/ella ___)","va"],["'we go' (nosotros ___)","vamos"],["'you all go' (vosotros ___)","vais"],["'they go' (ellos ___)","van"]]},
+    {name:"hablar (to speak)", path:["Grammar","Verbs","Regular -ar"], cards:[["'I speak' (yo ___)","hablo"],["'you speak' (tú ___)","hablas"],["'he/she speaks' (él/ella ___)","habla"],["'we speak' (nosotros ___)","hablamos"],["'you all speak' (vosotros ___)","habláis"],["'they speak' (ellos ___)","hablan"]]},
     {name:"Subject pronouns", path:["Grammar","Nouns","Pronouns"], cards:[["'I'","yo"],["'you' (informal)","tú"],["'he'","él"],["'she'","ella"],["'we' (masc.)","nosotros"],["'they' (masc.)","ellos"]]},
     {name:"Possessives", path:["Grammar","Nouns"], cards:[["'my'","mi"],["'your' (informal)","tu"],["'his/her'","su"],["'our' (masc.)","nuestro"]]},
     {name:"Articles & gender", path:["Grammar","Nouns"], cards:[["el or la, perro?","el"],["el or la, casa?","la"],["el or la, libro?","el"],["el or la, mesa?","la"],["el or la, mano?","la"],["el or la, día?","el"]]},
     {name:"Plurals", path:["Grammar","Nouns"], cards:[["Plural of 'el'","los"],["Plural of 'la'","las"],["Plural of 'perro'","perros"],["Plural of 'casa'","casas"],["Plural of 'libro'","libros"]]}
   ],
   French:[
-    {name:"être (to be)", path:["Grammar","Verbs"], cards:[["'I am' (je ___)","suis"],["'you are' (tu ___)","es"],["'he/she is' (il/elle )","est"],["'we are' (nous ___)","sommes"],["'you are' (vous ___)","êtes"],["'they are' (ils ___)","sont"]]},
-    {name:"avoir (to have)", path:["Grammar","Verbs"], cards:[["'I have' (j')","ai"],["'you have' (tu ___)","as"],["'he/she has' (il/elle )","a"],["'we have' (nous ___)","avons"],["'you have' (vous ___)","avez"],["'they have' (ils ___)","ont"]]},
-    {name:"aller (to go)", path:["Grammar","Verbs"], cards:[["'I go' (je ___)","vais"],["'you go' (tu ___)","vas"],["'he/she goes' (il/elle )","va"],["'we go' (nous ___)","allons"],["'you go' (vous ___)","allez"],["'they go' (ils ___)","vont"]]},
-    {name:"faire (to do)", path:["Grammar","Verbs"], cards:[["'I do' (je ___)","fais"],["'you do' (tu ___)","fais"],["'he/she does' (il/elle )","fait"],["'we do' (nous ___)","faisons"],["'you do' (vous ___)","faites"],["'they do' (ils ___)","font"]]},
-    {name:"parler (to speak)", path:["Grammar","Verbs","Regular -er"], cards:[["'I speak' (je ___)","parle"],["'you speak' (tu ___)","parles"],["'he/she speaks' (il/elle )","parle"],["'we speak' (nous ___)","parlons"],["'you speak' (vous ___)","parlez"],["'they speak' (ils ___)","parlent"]]},
+    {name:"être (to be)", path:["Grammar","Verbs"], cards:[["'I am' (je ___)","suis"],["'you are' (tu ___)","es"],["'he/she is' (il/elle ___)","est"],["'we are' (nous ___)","sommes"],["'you are' (vous ___)","êtes"],["'they are' (ils ___)","sont"]]},
+    {name:"avoir (to have)", path:["Grammar","Verbs"], cards:[["'I have' (j')","ai"],["'you have' (tu ___)","as"],["'he/she has' (il/elle ___)","a"],["'we have' (nous ___)","avons"],["'you have' (vous ___)","avez"],["'they have' (ils ___)","ont"]]},
+    {name:"aller (to go)", path:["Grammar","Verbs"], cards:[["'I go' (je ___)","vais"],["'you go' (tu ___)","vas"],["'he/she goes' (il/elle ___)","va"],["'we go' (nous ___)","allons"],["'you go' (vous ___)","allez"],["'they go' (ils ___)","vont"]]},
+    {name:"faire (to do)", path:["Grammar","Verbs"], cards:[["'I do' (je ___)","fais"],["'you do' (tu ___)","fais"],["'he/she does' (il/elle ___)","fait"],["'we do' (nous ___)","faisons"],["'you do' (vous ___)","faites"],["'they do' (ils ___)","font"]]},
+    {name:"parler (to speak)", path:["Grammar","Verbs","Regular -er"], cards:[["'I speak' (je ___)","parle"],["'you speak' (tu ___)","parles"],["'he/she speaks' (il/elle ___)","parle"],["'we speak' (nous ___)","parlons"],["'you speak' (vous ___)","parlez"],["'they speak' (ils ___)","parlent"]]},
     {name:"Subject pronouns", path:["Grammar","Nouns","Pronouns"], cards:[["'I'","je"],["'you' (informal)","tu"],["'he'","il"],["'she'","elle"],["'we'","nous"],["'they' (masc.)","ils"]]},
     {name:"Possessives", path:["Grammar","Nouns"], cards:[["'my' (masc.)","mon"],["'your' (masc.)","ton"],["'his/her' (masc.)","son"],["'our'","notre"]]},
     {name:"Articles & gender", path:["Grammar","Nouns"], cards:[["le or la, chien?","le"],["le or la, maison?","la"],["le or la, livre?","le"],["le or la, table?","la"],["le or la, voiture?","la"],["le or la, chat?","le"]]},
@@ -2706,25 +2900,33 @@ const GENDER_NOUNS = {
 };
 function buildGrammarDepth(){
   const add=(name,subject,path,cards)=>{
+    const seen=new Set(); cards=cards.filter(c=>{ const k=c[0]+"\u0001"+c[1]; if(seen.has(k)) return false; seen.add(k); return true; });
     if(!cards.length) return;
     const ids=cards.map(c=>{ const o=newQuestion(c[0],c[1],subject,"prebuilt");
       o.speak=c[2]||c[1]; o.speakLang=LANG_CODE[subject]||"en-GB";
+      if(c[3]&&c[3].length) o.alt=c[3];   // other answers that are also right
       S.questions.push(o); return o.id; });
     S.sets.push({id:uid(),name,subject,kind:"prebuilt",path,createdAt:Date.now(),questionIds:ids});
   };
   Object.keys(CONJ).forEach(lang=>{
     const P=PERSONS[lang], table=CONJ[lang];
     const verbs=Object.keys(table);
+    const who=pi=>(lang==="German" && P[pi][0]==="sie") ? "sie (they)" : P[pi][0];   // German sie is also "she"
 
     /* every verb x every person, both directions */
     const forward=[], backward=[], mixed=[];
+    const engOf=v=>v.match(/\((.*)\)/)[1], engN={};
+    verbs.forEach(v=>{ engN[engOf(v)]=(engN[engOf(v)]||0)+1; });
     verbs.forEach(v=>{
-      const forms=table[v], short=v.split(" ")[0], eng=v.match(/\((.*)\)/)[1];
+      const forms=table[v], short=v.split(" ")[0], eng=engOf(v);
+      const meaning=eng.replace("to ","")+(engN[eng]>1?` (${short})`:"");   // ser and estar are both "be"
+      const persons={};   // a form like "sind" fits more than one person
       forms.forEach((f,pi)=>{
-        forward.push([`${short}: ${P[pi][0]} ___`, f, f]);
-        backward.push([`Which person goes with "${f}" from ${short}?`, P[pi][0]]);
-        mixed.push([`Say "${P[pi][1]}" with ${eng.replace("to ","")}: ${P[pi][0]} ___`, f, f]);
+        forward.push([`${short}: ${who(pi)} ___`, f, f]);
+        (persons[f]=persons[f]||[]).push(P[pi][0]);
+        mixed.push([`Say "${P[pi][1]}" with ${meaning}: ${P[pi][0]} ___`, f, f]);
       });
+      Object.entries(persons).forEach(([f,ps])=>backward.push([`Which person goes with "${f}" from ${short}?`, ps.join(" / "), ps[0], ps]));
     });
     add("All verbs, every person", lang, ["Grammar","Verbs","Deep practice"], forward);
     add("Spot the person", lang, ["Grammar","Verbs","Deep practice"], backward);
@@ -2735,8 +2937,8 @@ function buildGrammarDepth(){
       const forms=table[v], short=v.split(" ")[0];
       const cards=[];
       forms.forEach((f,pi)=>{
-        cards.push([`${short}: ${P[pi][0]} ___`, f, f]);
-        cards.push([`Which form of ${short} goes with ${P[pi][0]}?`, f, f]);
+        cards.push([`${short}: ${who(pi)} ___`, f, f]);
+        cards.push([`Which form of ${short} goes with ${who(pi)}?`, f, f]);
       });
       add(v, lang, ["Grammar","Verbs","One verb at a time"], cards);
     });
@@ -2746,7 +2948,9 @@ function buildGrammarDepth(){
     if(gn.length){
       const arts=[...new Set(gn.map(g=>g[1]))].join(", ");
       const g1=gn.map(g=>[`Which article goes with ${g[0]}? (${arts})`, g[1], g[1]+" "+g[0]]);
-      const g2=gn.map(g=>[`Write ${g[1]} ${g[0]} and say what the article tells you`, g[1]+" "+g[0], g[1]+" "+g[0]]);
+      const GENDER={der:"masculine",die:"feminine",das:"neuter",el:"masculine",la:"feminine",le:"masculine"}, EXCEPT={agua:"feminine"};
+      const choices=lang==="German"?"masculine, feminine or neuter":"masculine or feminine";
+      const g2=gn.filter(g=>GENDER[g[1]]).map(g=>[`Is ${g[0]} ${choices}?`, EXCEPT[g[0]]||GENDER[g[1]], g[1]+" "+g[0]]);
       add("Articles and gender", lang, ["Grammar","Nouns","Deep practice"], g1.concat(g2));
     }
   });
@@ -2838,7 +3042,7 @@ function consolidateSets(){
       for(let j=i+1;j<list.length && s.questionIds.length<MIN;j++){
         const t=list[j];
         if(!t || t._gone) continue;
-        s.questionIds = [...new Set([...s.questionIds, ...t.questionIds])];
+        s.questionIds = uniqueCards([...s.questionIds, ...t.questionIds]);
         s.name = mergedName(s, t);
         t._gone = true;
       }
@@ -2853,7 +3057,8 @@ function consolidateSets(){
       const donors=list.filter(d=>d!==s && !d._gone && d.questionIds.length>MIN+6);
       for(const d of donors){
         if(s.questionIds.length>=MIN) break;
-        const spare=d.questionIds.filter(id=>!s.questionIds.includes(id)).slice(0, MIN-s.questionIds.length);
+        const have=new Set(s.questionIds.map(cardKey));
+        const spare=d.questionIds.filter(id=>!have.has(cardKey(id))).slice(0, MIN-s.questionIds.length);
         s.questionIds=[...s.questionIds, ...spare];   /* shared, not moved, so the donor keeps its size */
       }
     });
@@ -2861,16 +3066,30 @@ function consolidateSets(){
 
   S.sets = S.sets.filter(s=>!s._gone);
 }
+/* two cards with the same type, question and answer count as one, even if they came from different lists */
+function cardKey(id){ const q=qById(id); return q ? [q.type||"",q.prompt,q.answer].join("\u0001") : id; }
+function uniqueCards(ids){ const seen=new Set(); return ids.filter(id=>{ const k=cardKey(id); if(seen.has(k)) return false; seen.add(k); return true; }); }
 function mergedName(a,b){
   if(a.name===b.name) return a.name;
+  /* "Year 2 to 3 · to 10²" + "Year 4 · to 12²" -> "Year 2 to 4 · to 12²" */
+  const yr=/^Year (\d+)(?: to (\d+))?/, ma=a.name.match(yr), mb=b.name.match(yr);
+  if(ma&&mb){
+    const top=m=>Number(m[2]||m[1]), ns=[ma[1],ma[2],mb[1],mb[2]].filter(Boolean).map(Number);
+    const lo=Math.min(...ns), hi=Math.max(...ns);
+    const tail=top(mb)>top(ma) ? b.name.slice(mb[0].length) : a.name.slice(ma[0].length);
+    return "Year "+lo+(lo!==hi?" to "+hi:"")+tail;
+  }
   const nums=[a.name,b.name].map(n=>(n.match(/\d+/)||[])[0]).filter(Boolean);
   if(nums.length===2) return a.name.replace(/\d+/, Math.min(...nums.map(Number))+" to "+Math.max(...nums.map(Number)));
-  return a.name+" and "+b.name.replace(/^(Year \d+|Easy|Hard)\s*/,"");
+  const rest=b.name.replace(/^(Year \d+|Easy|Hard)\s*/,"");
+  return a.name+" and "+(rest||b.name);
 }
 
 /* ---- choose several, and matching, built straight from the structured lists ---- */
 function buildSelectAndMatch(){
   const addSet=(name,subject,path,items)=>{
+    const seen=new Set();
+    items=items.filter(it=>{ const k=it.prompt+"|"+String(it.answer).split(" and ").sort().join(" and "); if(seen.has(k)) return false; seen.add(k); return true; });
     if(items.length<6) return;
     const ids=items.map(it=>{ const o=newQuestion(it.prompt,it.answer,subject,"prebuilt");
       Object.assign(o,it.extra); S.questions.push(o); return o.id; });
@@ -2883,9 +3102,9 @@ function buildSelectAndMatch(){
     const groups={};
     pool.forEach(x=>{ const k=keyOf(x); (groups[k]=groups[k]||[]).push(nameOf(x)); });
     const keys=Object.keys(groups).filter(k=>groups[k].length>=2);
-    const out=[];
+    const out=[], seenPair=new Set();
     keys.forEach((k,ki)=>{
-      for(let r=0;r<6;r++){
+      for(let r=0,got=0;r<30&&got<6;r++){
         const right=pick([...new Set(groups[k])],2,seedBase+ki*31+r*7);
         const wrongPool=[...new Set(pool.filter(x=>keyOf(x)!==k).map(nameOf))];
         const wrong=pick(wrongPool,2,seedBase+ki*17+r*13);
@@ -2894,6 +3113,7 @@ function buildSelectAndMatch(){
         if(new Set(opts).size<4) continue;
         const a=opts.map((o,i)=>right.includes(o)?i:-1).filter(i=>i>=0);
         if(a.length!==2) continue;
+        const key=k+"|"+[...right].sort().join("|"); if(seenPair.has(key)) continue; seenPair.add(key); got++;
         out.push({prompt:"Which two of these are "+label(k)+"?", answer:right.join(" and "),
                   extra:{type:"multi",opts,a}});
       }
@@ -2933,8 +3153,8 @@ function buildSelectAndMatch(){
     const themed=[];
     D.themes.forEach((th,ti)=>{
       const name=(THEME_NAMES[ti]||"this group").toLowerCase();
-      const items=th.items.filter(p=>p[1]);
-      for(let r=0;r<6;r++){
+      const items=th.items.filter(p=>p[1]), seenPair=new Set();
+      for(let r=0,got=0;r<30&&got<6;r++){
         const right=seededPick(items.map(p=>p[1]),2,ti*29+r*5+lang.length);
         const other=D.themes.filter((_,j)=>j!==ti).flatMap(t=>t.items.map(p=>p[1]));
         const wrong=seededPick(other,2,ti*13+r*11);
@@ -2943,6 +3163,7 @@ function buildSelectAndMatch(){
         if(new Set(opts).size<4) continue;
         const a=opts.map((o,i)=>right.includes(o)?i:-1).filter(i=>i>=0);
         if(a.length!==2) continue;
+        const key=[...right].sort().join("|"); if(seenPair.has(key)) continue; seenPair.add(key); got++;
         themed.push({prompt:"Which two of these belong to "+name+"?", answer:right.join(" and "),
                      extra:{type:"multi",opts,a}});
       }
@@ -2998,7 +3219,7 @@ function diversifySets(){
   const done=new Set();
 
   S.sets.filter(s=>s.kind==="prebuilt" && !s.uc).forEach(set=>{
-    const qs=set.questionIds.map(id=>S.questions.find(q=>q.id===id)).filter(Boolean);
+    const qs=set.questionIds.map(id=>qById(id)).filter(Boolean);
     if(qs.length<4) return;
     const h=hashStr(stableSetKey(set));   // same choices for every profile (ids differ per profile)
     const plain=qs.filter(q=>!q.type && !q.listen && norm(q.answer));
@@ -3024,7 +3245,7 @@ function diversifySets(){
     };
 
     /* ---- put in order: sort calculations by their answer, or words alphabetically ---- */
-    let made=0;
+    let made=0; const seenOrder=new Set();
     for(let k=0;k<want.order && made<want.order;k++){
       let picks=take(numeric,4,h+k*11+1), byNum=true;
       if(picks.length<4){ picks=take(words,4,h+k*11+2); byNum=false; }
@@ -3032,6 +3253,7 @@ function diversifySets(){
       const host=picks[0];
       const items=picks.map(q=>byNum?norm(q.prompt):norm(q.answer));
       if(new Set(items).size<4) continue;
+      const sig=[...items].sort().join("|"); if(seenOrder.has(sig)) continue; seenOrder.add(sig);   // no two order cards with the same four
       const order=picks.slice().sort((a,b)=> byNum
         ? parseFloat(a.answer)-parseFloat(b.answer)
         : low(a.answer).localeCompare(low(b.answer))
@@ -3250,12 +3472,7 @@ function buildLanguages(){
       const words=[]; D.themes.slice(0,3).forEach(th=> th.items.forEach(([en,tr])=>{ if(words.length<16 && !words.includes(tr)) words.push(tr); }));
       if(words.length) addLangSet("Dictation", subject, words.map(tr=>["Listen and type the word", tr, tr]), ["Listening"], {listen:true});
     }
-    // under-construction ghost sets for languages whose grammar isn't ready yet
-    if(lang==="Chinese" || lang==="Japanese"){
-      [["Grammar","Verbs"],["Grammar","Nouns"],["Grammar","Sentence structure"]].forEach(p=>{
-        S.sets.push({id:uid(),name:"Coming soon",subject:lang,kind:"prebuilt",uc:true,path:p,createdAt:Date.now(),questionIds:[]});
-      });
-    }
+    // (Chinese and Japanese grammar used to be "Coming soon" placeholders; they're real lessons in LESSONS now)
   }
 }
 function setStats(setId){
@@ -3269,7 +3486,7 @@ function setStats(setId){
     avg:Math.round(accs.reduce((s,x)=>s+x,0)/accs.length), series:a
   };
 }
-function questionsFor(set){ return set.questionIds.map(id=>S.questions.find(q=>q.id===id)).filter(Boolean); }
+function questionsFor(set){ return set.questionIds.map(id=>qById(id)).filter(Boolean); }
 function toast(msg){ const t=document.getElementById("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"),1900); }
 /* a JS string literal that is safe inside a double quoted HTML attribute */
 function jsq(s){ return "'"+String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'").replace(/</g,"\\x3c")+"'"; }
@@ -3326,13 +3543,21 @@ const plainLatin = s => s.normalize("NFD").replace(/[̀-ͯ]/g,"");
 function scriptAlternatives(answer){
   const m = String(answer||"").match(/^(.*?)\s*[(（]([^()（）]+)[)）]\s*$/);
   if(!m || !CJK_RE.test(m[1])) return [];
-  const script = m[1].replace(/[？！。，、?!.,]/g,"").trim(), rom = m[2].trim();
+  const script = m[1].replace(/[？！。，、?!.,〜～~…]/g,"").trim(), rom = m[2].replace(/[~〜～…]/g," ").replace(/\s+/g," ").trim();
   const flat = plainLatin(rom);
   const out = [script, rom, flat, flat.replace(/[\s'’-]/g,"")];
   if(/[ōū]/.test(rom)) out.push(rom.replace(/ō/g,"ou").replace(/ū/g,"uu"));   // arigatou, kyuu
   return out.filter(Boolean);
 }
-function gradeAnswer(typed, answer, alts){
+/* "er/sie" or "big / large" lists choices, so each part is right on its own; fractions like 1/4 are left alone */
+function slashParts(a){
+  a=String(a||""); if(!a.includes("/") || /\d/.test(a)) return [];
+  const parts=a.split("/").map(x=>x.trim());
+  return parts.every(x=>x.length>=2) ? parts : [];
+}
+/* strict: in German, Spanish and French an ending is grammar (dice / dices, il / ils), so it is not let off as a plural */
+const STRICT_ENDINGS = new Set(["German","Spanish","French"]);
+function gradeAnswer(typed, answer, alts, strict){
   if(norm(answer)==="") return "right";
   if(norm(typed)==="") return "wrong";
   const extra = scriptAlternatives(answer);
@@ -3340,15 +3565,15 @@ function gradeAnswer(typed, answer, alts){
     const t = plainLatin(norm(typed)), tFlat = t.replace(/[\s'’-]/g,"");
     if(extra.some(c=>{ const C=plainLatin(norm(c)); return t===C || tFlat===C.replace(/[\s'’-]/g,""); })) return "right";
   }
-  const cands=[answer, ...(alts||[]), ...extra].filter(Boolean);
+  const cands=[answer, ...(alts||[]), ...extra, ...slashParts(answer), ...(alts||[]).flatMap(slashParts)].filter(Boolean);
   const T=normLoose(typed), Traw=norm(typed);
   let best=Infinity, shortest=Infinity;
   for(const c of cands){
     const C=normLoose(c), Craw=norm(c);
     if(T===C || Traw===Craw) return "right";
     if(listEqual(T,C)) return "right";
-    if(pluralVariants(C).includes(T) || pluralVariants(T).includes(C)) return "right";
-    if(keyOverlap(T,C)) return "right";
+    if(!strict && (pluralVariants(C).includes(T) || pluralVariants(T).includes(C))) return "right";
+    if(!strict && keyOverlap(T,C)) return "right";
     best=Math.min(best, levenshtein(T,C), levenshtein(Traw,Craw));
     shortest=Math.min(shortest, C.length);
   }
@@ -3451,6 +3676,7 @@ function render(){
 
   const acct=document.getElementById("mAcct");
   if(acct) acct.textContent = profile.guest ? "?" : ((profile.email||"?").trim()[0]||"?").toUpperCase();
+  if(view==="connect" && !CONNECT_TAB) view="home";
   const navView = ({setup:"library",player:!play?"library":play.daily?"home":play.practice?"progress":"library",
     testintro:"tests",exam:"tests",testresult:"tests",testreview:"tests"})[view] || view;
   document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on", b.dataset.view===navView));
@@ -3475,7 +3701,7 @@ function render(){
   else if(view==="testresult") m.innerHTML = viewTestResult();
   else if(view==="testreview") m.innerHTML = viewTestReview();
   else if(view==="comparison") m.innerHTML = viewComparison();
-  else if(view==="connect"){ m.innerHTML = viewConnect(); if(gcBusy) startTipRotation(); }
+  else if(view==="connect" && CONNECT_TAB){ m.innerHTML = viewConnect(); if(gcBusy) startTipRotation(); }
   else if(view==="admin") { m.innerHTML = `<div class="head"><div class="eyebrow">Admin</div><h1>Loading users</h1></div>` + loadingBox("Checking who has been studying"); startTipRotation(); renderAdmin(); }
   renderModal();
   wireEditable();
@@ -3500,8 +3726,12 @@ function wireEditable(){
   document.querySelectorAll(".editable").forEach(el=>{
     el.onblur = ()=>{
       const val=el.textContent.trim();
-      if(el.dataset.qid){ const q=S.questions.find(x=>x.id===el.dataset.qid); if(q && el.dataset.field){ q[el.dataset.field]=val; save(); } }
-      else if(el.dataset.setid){ const s=S.sets.find(x=>x.id===el.dataset.setid); if(s){ s.name=val; save(); } }
+      if(el.dataset.qid){ const q=qById(el.dataset.qid); if(q && el.dataset.field){
+        if(q.origin==="prebuilt"){ toast("Built-in questions are changed in the code (see ADD-LESSONS.md), so this edit isn't kept."); return; }
+        q[el.dataset.field]=val; save(); } }
+      else if(el.dataset.setid){ const s=S.sets.find(x=>x.id===el.dataset.setid); if(s){
+        if(s.kind!=="custom"){ toast("Built-in sets are renamed in the code (see ADD-LESSONS.md), so this edit isn't kept."); return; }
+        s.name=val; save(); } }
     };
     el.onkeydown = e=>{ if(e.key==="Enter"){ e.preventDefault(); el.blur(); } };
   });
@@ -3806,7 +4036,7 @@ function searchSets(list, q){
   return list.map(s=>{
     const hay=(s.name+" "+s.subject+" "+(s.path||[]).join(" ")).toLowerCase();
     let score = hay.includes(q)?3:0, qMatch=0;
-    if(score<3){ qMatch = s.questionIds.reduce((c,id)=>{ const qq=S.questions.find(x=>x.id===id); return c+((qq&&(qq.prompt+" "+qq.answer).toLowerCase().includes(q))?1:0); },0); if(qMatch) score=Math.max(score,1); }
+    if(score<3){ qMatch = s.questionIds.reduce((c,id)=>{ const qq=qById(id); return c+((qq&&(qq.prompt+" "+qq.answer).toLowerCase().includes(q))?1:0); },0); if(qMatch) score=Math.max(score,1); }
     return {s,score,qMatch};
   }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,120);
 }
@@ -4245,7 +4475,7 @@ function advancePastLocked(){
   return false;
 }
 function startPractice(ids, label){
-  const qs = ids.map(id=>S.questions.find(q=>q.id===id)).filter(Boolean);
+  const qs = ids.map(id=>qById(id)).filter(Boolean);
   if(!qs.length){ toast("No questions to practise"); return; }
   shuffleInPlace(qs);
   play = { set:{id:"_practice", name:label||"Practice", kind:"practice"}, qs, i:0, correct:0,
@@ -4604,7 +4834,7 @@ function submitAnswer(){
   }
   const inp = document.getElementById("ansInput");
   if(inp) play.typed = inp.value;
-  const g = gradeAnswer(play.typed, q.answer, q.alt);
+  const g = gradeAnswer(play.typed, q.answer, q.alt, STRICT_ENDINGS.has(q.subject));
   if(g==="close"){ play.result="close"; sfx("partial"); render(); return; }   // typo, retry, no scoring yet
   ensureStats(q);
   play.doubled=false; play.soClose=false;
@@ -4762,11 +4992,12 @@ function resetDraft(){ editingSetId=null; draft={name:"",subject:"General",stage
 function viewCreate(){
   const subjects = ["General","Grade Sets","Science","Maths","English","Spanish","French","German","Chinese","Japanese","History","Geography"];
   const editing = !!editingSetId;
+  const editingBuiltin = editing && (S.sets.find(x=>x.id===editingSetId)||{}).kind!=="custom";
   return `
   <div class="head">
     <div class="eyebrow">${editing?"Edit":"Create"}</div>
     <h1>${editing?"Edit this set":"Build a new set"}</h1>
-    <p>${editing?"Change the name, fix any card, add or remove questions. Your per-card progress is kept.":"Write questions, pull from ones you've already met, or use the card maker. Everything lands in the same staging list, name it and save."}</p>
+    <p>${editingBuiltin?"This is a built-in set, so your changes are saved as your own copy in My sets. The original stays as it is.":editing?"Change the name, fix any card, add or remove questions. Your per-card progress is kept.":"Write questions, pull from ones you've already met, or use the card maker. Everything lands in the same staging list, name it and save."}</p>
   </div>
 
   <div class="panel">
@@ -4794,11 +5025,12 @@ function viewCreate(){
 
   <div class="panel">
     <h2>Pull from your question bank</h2>
-    <div class="sub">Reuse questions you've created, answered, or seen. Tick any to add them.</div>
+    <div class="sub">Reuse questions you've written, answered, or any built-in one. Tick any to add them.</div>
     <div class="toolbar" style="margin-bottom:12px">
       <div class="segs" id="bankSegs">
-        ${["all","created","answered","seen"].map(k=>`<button class="${bankFilter===k?"on":""}" onclick="bankFilter='${k}';renderBank()">${k[0].toUpperCase()+k.slice(1)}</button>`).join("")}
+        ${[["all","All"],["created","Created"],["answered","Answered"],["builtin","Built-in"]].map(([k,l])=>`<button data-f="${k}" class="${bankFilter===k?"on":""}" onclick="bankFilter='${k}';renderBank()">${l}</button>`).join("")}
       </div>
+      <input class="qsel" id="bankSearch" type="search" placeholder="Search the bank" value="${esc(bankQuery)}" oninput="bankQuery=this.value;renderBank()" aria-label="Search the question bank">
     </div>
     <div class="qbank" id="qbank">${bankHtml()}</div>
   </div>
@@ -4847,34 +5079,40 @@ function viewCreate(){
     <div class="sub">Edit any card inline, remove what you don't want, then save.</div>
     <div class="staged" id="staged">${stagedHtml()}</div>
     <div class="row" style="margin-top:18px">
-      <button class="btn good" onclick="saveSet()">${editing?"Save changes":"Save set"}</button>
+      <button class="btn good" onclick="saveSet()">${editingBuiltin?"Save as my copy":editing?"Save changes":"Save set"}</button>
       <button class="btn ghost" onclick="clearDraft()">${editing?"Cancel":"Clear"}</button>
     </div>
   </div>`;
 }
 
-let bankFilter="all";
+let bankFilter="all", bankQuery="";
+const BANK_SHOW=60;     // the bank holds thousands of built-in questions, so only the first matches are drawn
 function bankPool(){
+  const t=bankQuery.trim().toLowerCase();
   return S.questions.filter(q=>{
     if(qHidden(q)) return false;              // never expose Premium questions here
-    if(bankFilter==="created") return q.origin==="created" || q.origin==="ai";
-    if(bankFilter==="answered") return (q.answered||0)>0;
-    if(bankFilter==="seen") return (q.seen||0)>0 || q.origin==="prebuilt";
-    return true;
+    if(q.type && q.type!=="mc" && q.type!=="tf") return false;   // order / match / choose-several cards don't copy as plain cards
+    if(bankFilter==="created" && !(q.origin==="created" || q.origin==="ai")) return false;
+    if(bankFilter==="answered" && !((q.right||0)+(q.wrong||0)>0)) return false;
+    if(bankFilter==="builtin" && q.origin!=="prebuilt") return false;
+    return !t || (q.prompt+" "+q.answer+" "+q.subject).toLowerCase().includes(t);
   });
 }
 function bankHtml(){
   const pool = bankPool();
-  if(!pool.length) return `<div style="color:var(--muted);font-size:13.5px;padding:8px">No questions in this view yet.</div>`;
-  return pool.map(q=>`<label class="qitem">
-    <input type="checkbox" onchange="toggleBank('${q.id}',this.checked)">
+  if(!pool.length) return `<div style="color:var(--muted);font-size:13.5px;padding:8px">${bankQuery.trim()?"Nothing in the bank matches that.":"No questions in this view yet."}</div>`;
+  const staged=new Set(draft.staged.filter(x=>x.origin==="bank").map(x=>x.prompt));
+  const shown=pool.slice(0,BANK_SHOW);
+  return shown.map(q=>`<label class="qitem">
+    <input type="checkbox" ${staged.has(q.prompt)?"checked":""} onchange="toggleBank('${q.id}',this.checked)">
     <div><div class="q">${esc(q.prompt)}</div>
       ${q.answer?`<div class="a">${esc(q.answer)}</div>`:`<div class="a">No answer stored</div>`}
       <div class="src">${esc(q.subject)} · ${({prebuilt:"Built-in",created:"Written by you",bank:"From your bank",ai:"Card maker"})[q.origin]||esc(q.origin||"")}</div></div>
-  </label>`).join("");
+  </label>`).join("") + (pool.length>BANK_SHOW
+    ? `<div style="color:var(--muted);font-size:13px;padding:10px 8px">Showing ${BANK_SHOW} of ${pool.length.toLocaleString()}. Search to find a particular question.</div>` : "");
 }
 function renderBank(){
-  document.querySelectorAll("#bankSegs button").forEach(b=>b.classList.toggle("on", b.textContent.toLowerCase()===bankFilter));
+  document.querySelectorAll("#bankSegs button").forEach(b=>b.classList.toggle("on", b.dataset.f===bankFilter));
   const el=document.getElementById("qbank"); if(el) el.innerHTML=bankHtml();
 }
 function toggleBank(id,on){
@@ -4912,8 +5150,21 @@ function saveSet(){
   if(!staged.length){ toast("Add at least one question"); return; }
   const subject = draft.subject;
 
+  const editSet = editingSetId ? S.sets.find(s=>s.id===editingSetId) : null;
+  if(editingSetId && (!editSet || editSet.kind!=="custom")){
+    // built-in sets are rebuilt from the code on every visit, so edits to one are saved as the person's own copy
+    const KEEP=["type","opts","a","order","mL","mR","speak","speakLang","alt"];   // so a matching or multiple-choice card stays one
+    const ids = staged.map(s=>{
+      const nq=newQuestion(s.prompt.trim(),(s.answer||"").trim(),subject,"created");
+      const src=s.qid && qById(s.qid);
+      if(src) KEEP.forEach(k=>{ if(src[k]!==undefined) nq[k]=JSON.parse(JSON.stringify(src[k])); });
+      S.questions.push(nq); return nq.id; });
+    const nm = editSet && name===editSet.name ? name+" (my copy)" : name;
+    S.sets.push({id:uid(),name:nm,subject,kind:"custom",path:["My topics"],createdAt:Date.now(),questionIds:ids});
+    save(); toast("Saved to My sets as your own copy"); sfx("create"); resetDraft(); go("library"); return;
+  }
   if(editingSetId){
-    const set = S.sets.find(s=>s.id===editingSetId);
+    const set = editSet;
     const ids = staged.map(s=>{
       if(s.qid){
         const q = S.questions.find(x=>x.id===s.qid);
