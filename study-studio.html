@@ -236,6 +236,16 @@
   .btn.good{background:var(--good);box-shadow:0 6px 16px rgba(15,157,118,.3)}
   .btn.ai{background:var(--ai);box-shadow:0 6px 16px rgba(124,77,219,.3)}
   .btn.sm{padding:6px 11px;font-size:12.5px}
+  .explainrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .explainnote{font-size:12.5px;color:var(--muted)}
+  .explainbox{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--ai-soft);color:#3f2a78;font-size:14.5px;line-height:1.5}
+  .explainbox.loading{display:flex;align-items:center;gap:8px;color:#5b3aa8}
+  .explainbox .spin{border-color:rgba(91,58,168,.25);border-top-color:#5b3aa8}
+  .explainhead{font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .explainhead .aitag{font-weight:500;font-size:11.5px;opacity:.75}
+  .explaintext{white-space:pre-line}
+  .explainflag{margin-top:8px;font-size:12.5px;color:#8a5a10}
+  .explainerr{margin-top:12px;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .btn.danger{background:transparent;color:var(--bad);border:1px solid var(--line)}
   .btn.danger:hover{background:#fbecee;border-color:#fbecee}
   .btn:disabled{opacity:.5;cursor:not-allowed}
@@ -329,6 +339,17 @@
   .folder .fnm{font-family:Fraunces,serif;font-weight:600;font-size:17px;color:var(--ink);line-height:1.15}
   .folder .fct{font-size:12px;color:var(--muted);font-family:"Space Mono",monospace}
   .cpath{font-size:11.5px;color:var(--muted);margin-top:-4px;margin-bottom:2px;letter-spacing:.01em}
+  .lvlchip{font-weight:700}
+  .chips{display:inline-flex;gap:5px;align-items:center;flex:none}
+  .youryear{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:99px;background:var(--accent-soft);color:var(--accent);vertical-align:2px;margin-left:4px}
+  .yearpick{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:16px 18px;border-radius:16px;background:var(--accent-soft);margin:0 0 22px}
+  .yearpick b{display:block;font-size:15.5px;margin-bottom:2px}
+  .yearpick span{font-size:13px;color:var(--muted)}
+  .yearbtns{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .yearbtn{position:relative;width:40px;height:40px;border-radius:12px;border:1.5px solid var(--line);background:var(--card,#fff);font:700 16px "Space Mono",monospace;color:var(--ink);cursor:pointer}
+  .yearbtn:hover{border-color:var(--accent);color:var(--accent)}
+  .yearbtn i{position:absolute;top:-8px;right:-8px;font:600 9px/1 system-ui,sans-serif;font-style:normal;background:#f3c969;color:#5a3f00;padding:2px 4px;border-radius:6px}
+  .yeartopics{margin-bottom:4px}
   .audiobtn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:9px;
     background:var(--accent-soft);color:var(--accent);font-size:16px;margin-left:8px;vertical-align:middle;transition:.15s}
   .audiobtn:hover{background:var(--accent);filter:none}
@@ -999,7 +1020,8 @@ const SUBJECT_COLORS = {
 };
 function subjColor(s){ return SUBJECT_COLORS[s] || SUBJECT_COLORS.General; }
 const uid = () => Math.random().toString(36).slice(2,10);
-const norm = s => (s||"").trim().toLowerCase().replace(/\s+/g," ").replace(/[.,!?;:'"]/g,"");
+/* lower-case, tidy spaces and drop punctuation, but keep a decimal point between digits so "4.7" never matches "47" */
+const norm = s => (s||"").trim().toLowerCase().replace(/\s+/g," ").replace(/(\d)\.(?=\d)/g,"$1\u0001").replace(/[.,!?;:'"]/g,"").replace(/\u0001/g,".");
 
 function ensureStats(q){ if(q.right==null)q.right=0; if(q.wrong==null)q.wrong=0; if(q.hintPending==null)q.hintPending=false; }
 function migrate(){
@@ -1075,10 +1097,32 @@ const TOPIC_ICON = {
   "Powers & Roots":"√","Square numbers":"²","Square roots":"√","Place value & Rounding":"🔟","Place value":"🔟",
   "Rounding to 10":"🔟","Rounding to 100":"💯","Measurement":"📏","Time":"⏰","Money":"💰","Area & perimeter":"📐",
   "By strand":"🧪","Biology":"🧬","Chemistry":"⚗️","Physics":"🧲","Earth & Space":"🌍","Human body":"🫀","Plants":"🌱",
-  "States of matter":"💧","Forces":"🧲","Electricity":"⚡","Solar system":"🪐","Core facts":"📘","Extension facts":"📗","My topics":"⭐","Number bonds and place value":"🔟","Time and money":"⏰","Squares and roots":"√","Easy":"🙂","Hard":"🔥","Deep practice":"🧠","Ordering":"🔀","Matching":"🔗","Choose several":"☑️","Put them in order":"🔀","One verb at a time":"🎯","Living things":"🐾","Materials":"🧱","Materials and matter":"🧱","Our bodies":"🫀","Plants and bodies":"🌱","Human body":"🫀","Earth and space":"🪐","Forces and energy":"⚡","Measurement in science":"📏","Tenses":"⏳","Plurals":"➕"
+  "States of matter":"💧","Forces":"🧲","Electricity":"⚡","Solar system":"🪐","My topics":"⭐","Number bonds and place value":"🔟","Time and money":"⏰","Squares and roots":"√","Easy":"🟢","Medium":"🟡","Hard":"🟠","Challenge":"🔴",
+  "Counting to 120":"🔢","Skip counting":"🦘","Sharing and grouping":"🍎","Days, months and coins":"📅","Place value to 1000":"🔟",
+  "Multiplication and division":"✖️","Halves, quarters and eighths":"🍕","Adding and subtracting":"➕","Times tables":"✖️",
+  "Measurement and angles":"📏","Fractions and decimals":"🍕","Odd, even and rounding":"🎯","Area, perimeter and angles":"📐",
+  "Multiplying and dividing":"✖️","Factors and multiples":"🧩","Decimals and percentages":"💯","Measurement and time":"📏",
+  "Integers":"🌡️","Primes, squares and order of operations":"🧮","Fractions, decimals and percentages":"💯","Measurement and geometry":"📐",
+  "Indices and square roots":"√","Integers, decimals and fractions":"🌡️","Ratios and percentages":"⚖️","Algebra":"🔤",
+  "Area, volume and angles":"📦","Index laws":"🚀","Pythagoras' theorem":"📐","Circles, rates and measurement":"⭕",
+  "Rational numbers and percentages":"💯","Science":"🔬","Rounding to 1,000":"🔟","Rounding decimals":"🎯",
+  "Index laws and scientific notation":"🚀","Expanding and factorising":"🔤","Linear graphs":"📈","Quadratic expressions":"📈",
+  "Trigonometry":"📐","Surface area and volume":"📦","Body systems":"🫀","Atoms and radioactivity":"⚛️","Chemical reactions":"🧪",
+  "Energy and waves":"🌊","Ecosystems and the carbon cycle":"🌿","Living things and their homes":"🐾","Planets":"🪐","Food chains":"🌿",
+  "Forces and materials":"🧲","Light and matter":"💡","Changes to materials":"🧪","The solar system":"🪐","Classifying living things":"🐾",
+  "Energy and particles":"⚡","Deep practice":"🧠","Ordering":"🔀","Matching":"🔗","Choose several":"☑️","Put them in order":"🔀","One verb at a time":"🎯","Living things":"🐾","Materials":"🧱","Materials and matter":"🧱","Our bodies":"🫀","Plants and bodies":"🌱","Human body":"🫀","Earth and space":"🪐","Forces and energy":"⚡","Measurement in science":"📏","Tenses":"⏳","Plurals":"➕"
 };
 const SUBJECT_ICON = {"Grade Sets":"🎒",Maths:"🔢",Science:"🔬",English:"📖",Spanish:"🌮",French:"🥐",German:"🥨",Chinese:"🀄",Japanese:"🎌"};
-function topicIcon(name){ return TOPIC_ICON[name] || "📁"; }
+function topicIcon(name){
+  const y = /^Year (\d)$/.exec(name);
+  return TOPIC_ICON[name] || (y ? y[1]+"\uFE0F\u20E3" : "📁");
+}
+/* difficulty levels on Grade Sets: always shown Easy → Challenge, each with its own colour */
+const LEVEL_CHIP = {Easy:["#e3f6ec","#16794a"], Medium:["#fdf3d6","#85620a"], Hard:["#fde6d6","#a4471a"], Challenge:["#fbe0e3","#a8202a"]};
+const isLevelSet = s => s && s.subject==="Grade Sets" && !!LEVEL_CHIP[s.name];
+function levelChip(s){ const c=LEVEL_CHIP[s.name]; return `<span class="chip lvlchip" style="background:${c[0]};color:${c[1]}">${topicIcon(s.name)} ${esc(s.name)}</span>`; }
+const YEARS = [1,2,3,4,5,6,7,8,9];
+const yearReady = y => S.sets.some(s=>s.subject==="Grade Sets" && (s.path||[])[0]==="Year "+y && !s.uc);
 
 /* ============================ loading screens & study tips ============================ */
 const STUDY_TIPS = [
@@ -1396,8 +1440,12 @@ function qById(id){
   return _qIdx.get(id);
 }
 const _lockCache=new Map();
+/* Grade Sets keep the same 1 : 2 : 1 split, but by level, so every topic can be started
+   for free: Easy is free, Medium and Hard have a question or two locked, Challenge is Premium. */
+const LEVEL_TIER = {Easy:"free", Medium:"partial", Hard:"partial", Challenge:"locked"};
 function setTier(set){
   if(!set || set.kind==="custom" || set.kind==="practice") return "free";
+  if(set.subject==="Grade Sets" && LEVEL_TIER[set.name]) return LEVEL_TIER[set.name];
   const r=hashStr(stableSetKey(set))%4;
   return r===0 ? "free" : r===3 ? "locked" : "partial";
 }
@@ -1508,7 +1556,7 @@ function renderModal(){
       <button class="modalx" aria-label="Close" onclick="closeUpgrade()">✕</button>
       <div class="premlock-badge" style="display:inline-block">✦ EFFICIENCY EDUCATION PREMIUM</div>
       <h1 style="font-size:26px;margin:12px 0 4px">Unlock everything</h1>
-      <p style="color:var(--muted);font-size:14px;margin:0 0 20px">Every question unlocked, subject insights, and the AI card maker.</p>
+      <p style="color:var(--muted);font-size:14px;margin:0 0 20px">Every question unlocked, subject insights, the AI card maker and up to 100 answer explanations a day.</p>
       <div class="plans">
         ${plans.map(p=>`<div class="plan ${p.best?"best":""}">
           ${p.best?'<div class="planbest">FLEXIBLE</div>':""}
@@ -1518,7 +1566,7 @@ function renderModal(){
         </div>`).join("")}
       </div>
       <div class="perklist">
-        <span>✓ AI card maker: any topic, written by Claude</span><span>✓ Subject insights</span>
+        <span>✓ AI card maker: any topic, written by Claude</span><span>✓ Explain my answer: 100 a day (2 free)</span><span>✓ Subject insights</span>
         <span>✓ All questions unlocked</span><span>✓ Everything in the free plan</span>
       </div>
       ${(()=>{ const t=trialState();
@@ -2226,78 +2274,6 @@ function buildPrebuilt(){
     S.sets.push({id:uid(),name,subject,kind:"prebuilt",path:path||[],createdAt:Date.now(),questionIds:ids});
   };
 
-  // SCIENCE, easiest (senses / living things) up to the particle model at Year 6
-  const science = {
-    1:[["How many senses do humans have?","5"],["Which sense do you use with your eyes?","Sight"],
-       ["Is a rock living or non-living?","Non-living"],["Is a tree living or non-living?","Living"],
-       ["What do plants need from the sky to grow?","Sunlight"],["What do we call a baby dog?","Puppy"],
-       ["Which season is usually the coldest?","Winter"],["Do fish live in water or on land?","Water"]],
-    2:[["What material is a window usually made from?","Glass"],["What part of a plant takes in water from the soil?","Roots"],
-       ["What part of a plant is often colourful and makes seeds?","Flower"],["Does wood float or sink in water?","Float"],
-       ["What is frozen water called?","Ice"],["Which is bendy: metal or rubber?","Rubber"],
-       ["What gas do we breathe in to stay alive?","Oxygen"],["What do bees collect from flowers?","Nectar"]],
-    3:[["In the water cycle, what is it called when water turns into vapour?","Evaporation"],
-       ["What is it called when water vapour turns back into liquid?","Condensation"],
-       ["Rain, snow and hail together are called what?","Precipitation"],
-       ["Name the three states of matter.","Solid, liquid, gas"],["Is ice a solid, liquid or gas?","Solid"],
-       ["A shadow forms when light is blocked by an ___.","Object"],["Do magnets attract iron or plastic?","Iron"],
-       ["The Sun gives us light and ___.","Heat"]],
-    4:[["What do we call an animal that eats only plants?","Herbivore"],["What do we call an animal that eats only meat?","Carnivore"],
-       ["In a food chain, what is the first organism (usually a plant) called?","Producer"],
-       ["When ice melts, what state change happens?","Solid to liquid"],["When water boils, what state change happens?","Liquid to gas"],
-       ["Sound is made when objects do what?","Vibrate"],["Must a circuit be complete or broken for a bulb to light?","Complete"],
-       ["What do we call the path electricity flows around?","Circuit"]],
-    5:[["What force pulls objects towards Earth?","Gravity"],["What force slows things when surfaces rub together?","Friction"],
-       ["How many planets are in our Solar System?","8"],["Which planet is closest to the Sun?","Mercury"],
-       ["Is rusting a reversible or irreversible change?","Irreversible"],["Is melting chocolate reversible or irreversible?","Reversible"],
-       ["Which organ pumps blood around the body?","Heart"],["Which organs let you breathe?","Lungs"]],
-    6:[["In a solid, particles are packed closely and can only do what?","Vibrate"],
-       ["In which state are particles far apart and moving quickly?","Gas"],
-       ["In which state do particles stay close but can flow past each other?","Liquid"],
-       ["What is the smallest building block of matter?","Atom"],
-       ["A substance made of only one type of atom is called an ___.","Element"],
-       ["What happens to particle movement when a substance is heated?","It speeds up"],
-       ["Which part of an atom has a negative charge?","Electron"],
-       ["What process explains how species change over very long times?","Evolution"]],
-  };
-  for(let y=1;y<=6;y++) addSet(`Year ${y}`, "Science", science[y], ["Core facts"]);
-
-  const scienceB = {
-    1:[["Which animal says 'moo'?","Cow"],["How many legs does a spider have?","8"],["What do we call water that falls from clouds?","Rain"],
-       ["What part of a plant grows under the ground?","Roots"],["Is the Sun hot or cold?","Hot"],["What do we call baby cats?","Kittens"],
-       ["Which sense do you use with your nose?","Smell"],["Do birds have fur or feathers?","Feathers"],["What do we breathe?","Air"],
-       ["Is night dark or light?","Dark"],["Which animal lays eggs and clucks?","Hen"],["What do plants grow from?","Seeds"]],
-    2:[["What do we call animals that have a backbone group like dogs and cats?","Mammals"],["Which body part pumps blood?","Heart"],
-       ["What do bees make?","Honey"],["What is a young frog called?","Tadpole"],["Do plants need water to grow?","Yes"],
-       ["What season comes after winter?","Spring"],["Is glass see-through or not?","See-through"],["What do we call the study of living things?","Biology"],
-       ["Which magnet ends push apart: same or opposite?","Same"],["What gas do plants give out?","Oxygen"],["What is the fastest land animal?","Cheetah"],
-       ["What do caterpillars turn into?","Butterflies"]],
-    3:[["What do we call an animal with a backbone?","Vertebrate"],["Which part of the plant makes food?","Leaf"],
-       ["What is the boiling point of water in °C?","100"],["What is the freezing point of water in °C?","0"],
-       ["Which force pulls things down to the ground?","Gravity"],["What do we call the push of water that makes things float?","Upthrust"],
-       ["What is the closest star to Earth?","The Sun"],["What causes day and night?","Earth spinning"],
-       ["What do we call rock that flows from a volcano?","Lava"],["Which blood cells carry oxygen?","Red"],
-       ["What is the hard outer part of a tooth called?","Enamel"],["Do magnets work through paper?","Yes"]],
-    4:[["What is the basic building block that all living things are made of?","Cells"],["What do we call animals active at night?","Nocturnal"],
-       ["Which system includes the heart and blood vessels?","Circulatory"],["What do we call water turning into vapour?","Evaporation"],
-       ["What do we call a material that lets electricity pass through it?","A conductor"],["Which planet is known as the Red Planet?","Mars"],
-       ["What is the name for animals that eat both plants and meat?","Omnivore"],["What do we call the remains of ancient living things in rock?","Fossils"],
-       ["Which gas do we breathe out?","Carbon dioxide"],["What do we call a material that lets electricity flow?","Conductor"],
-       ["What is the largest organ of the human body?","Skin"],["What do we call the path light bends when leaving water?","Refraction"]],
-    5:[["What are the two gases that make up most of the air we breathe?","Nitrogen and oxygen"],["How many bones are in the adult human body?","206"],
-       ["Which force resists motion between surfaces?","Friction"],["What is the name of our galaxy?","The Milky Way"],
-       ["What do we call a change that cannot be undone?","Irreversible"],["What is the gas most of Earth's air is made of?","Nitrogen"],
-       ["Which part of a flower makes pollen?","Stamen"],["What is the process plants use to make food?","Photosynthesis"],
-       ["What do we call animals with no backbone?","Invertebrates"],["What is the SI unit of force?","Newton"],
-       ["Which planet is the largest?","Jupiter"],["What do we call molten rock underground?","Magma"]],
-    6:[["What is the chemical symbol for oxygen?","O"],["What are the three subatomic particles?","Protons, neutrons, electrons"],
-       ["Which particle in an atom has a positive charge?","Proton"],["What is the centre of an atom called?","Nucleus"],
-       ["What is the pH of a neutral substance?","7"],["What is the process of a liquid becoming a gas at its surface?","Evaporation"],
-       ["What theory explains inherited features passing to offspring?","Genetics / inheritance"],["Where in a plant does most photosynthesis happen?","In the leaves"],
-       ["What do we call the force of gravity acting on a mass?","Weight"],["What is the speed of light approximately (km/s)?","300000"],
-       ["What gas turns limewater cloudy?","Carbon dioxide"],["What is the name for a substance that speeds up a reaction?","Catalyst"]],
-  };
-  for(let y=1;y<=6;y++) addSet(`Year ${y}`, "Science", scienceB[y], ["Extension facts"]);
 
   // SCIENCE by strand, browsable topics
   const strands = {
@@ -2326,54 +2302,75 @@ function buildPrebuilt(){
 
 
 
-  // MATHS, × ÷ + − scaled by year (Year 6 tables to 15)
-  const T=[2,5,10,11,12,15];
+  // MATHS, × ÷ + − drills, each pitched at what that year covers in the Australian Curriculum (v9)
   const shuf=(arr,seed)=>seededPick(arr,arr.length,seed);
   const AR=["Number & Arithmetic"], PW=["Powers & Roots"], FR=["Fractions"], PV=["Place value & Rounding"];
-  for(let y=1;y<=6;y++){
-    const t=T[y-1];
-    const mul=[]; for(let a=2;a<=t;a++) for(let m=1;m<=12;m++) mul.push([`${a} × ${m}`, String(a*m)]);
-    addSet(`Year ${y} · to ${t}`, "Maths", pick(mul), [...AR,"Multiplication"]);
-    const div=[]; for(let a=2;a<=t;a++) for(let m=1;m<=12;m++) div.push([`${a*m} ÷ ${a}`, String(m)]);
-    addSet(`Year ${y} · to ${t}`, "Maths", pick(div), [...AR,"Division"]);
-    const A=4*t, add=[]; for(let a=1;a<=A;a++) for(let b=a;b<=A;b++){ if(a+b<=A) add.push([`${a} + ${b}`, String(a+b)]); }
-    addSet(`Year ${y} · to ${A}`, "Maths", pick(add), [...AR,"Addition"]);
-    const Sx=3*t, sub=[]; for(let a=2;a<=Sx;a++) for(let b=1;b<a;b++) sub.push([`${a} − ${b}`, String(a-b)]);
-    addSet(`Year ${y} · to ${Sx}`, "Maths", pick(sub), [...AR,"Subtraction"]);
+  const rnd=seed=>{ let x=(seed>>>0)||1; return (lo,hi)=>{ x=(x*1103515245+12345)&0x7fffffff; return lo+(x%(hi-lo+1)); }; };
+  const drill=(n,seed,fn)=>{ const r=rnd(seed), out=[], seen=new Set(); for(let i=0;i<n*6 && out.length<n;i++){ const c=fn(r); if(c && !seen.has(c[0])){ seen.add(c[0]); out.push(c); } } return out; };
+  const sgn=n=>n<0? "−"+(-n) : String(n), br=n=>n<0? "("+sgn(n)+")" : String(n);
+  const dp=x=>String(+x.toFixed(4));
+  const tables=(ts,top)=>{ const mul=[], div=[]; ts.forEach(a=>{ for(let m=1;m<=top;m++){ mul.push([`${a} × ${m}`, String(a*m)]); div.push([`${a*m} ÷ ${a}`, String(m)]); } }); return [mul,div]; };
+  const MULDIV={
+    2:["2, 5 and 10", ...tables([2,5,10],10)],
+    3:["3, 4, 5 and 10", ...tables([3,4,5,10],10)],
+    4:["up to 10 × 10", ...tables([2,3,4,5,6,7,8,9,10],10)],
+    5:["up to 12 × 12", ...tables([2,3,4,5,6,7,8,9,10,11,12],12)],
+    6:["2-digit by 1-digit", drill(30,61,r=>{ const a=r(12,99), b=r(3,9); return [`${a} × ${b}`, String(a*b)]; }),
+                             drill(30,62,r=>{ const b=r(3,9), q=r(12,99); return [`${b*q} ÷ ${b}`, String(q)]; })],
+    8:["with negative numbers", drill(30,81,r=>{ const a=r(2,12)*(r(0,1)?1:-1), b=r(2,12)*(r(0,1)?1:-1); return a>0&&b>0? null : [`${sgn(a)} × ${br(b)}`, String(a*b)]; }),
+                                drill(30,82,r=>{ const q=r(2,12)*(r(0,1)?1:-1), b=r(2,12)*(r(0,1)?1:-1); return q>0&&b>0? null : [`${sgn(q*b)} ÷ ${br(b)}`, String(q)]; })]
+  };
+  const ADDSUB={
+    1:["within 20", drill(30,11,r=>{ const a=r(1,19), b=r(1,20-a); return [`${a} + ${b}`, String(a+b)]; }),
+                    drill(30,12,r=>{ const a=r(3,20), b=r(1,a-1); return [`${a} − ${b}`, String(a-b)]; })],
+    2:["2-digit numbers", drill(30,21,r=>{ const a=r(10,89), b=r(10,99-a); return b<10? null : [`${a} + ${b}`, String(a+b)]; }),
+                          drill(30,22,r=>{ const a=r(20,99), b=r(10,a-1); return [`${a} − ${b}`, String(a-b)]; })],
+    3:["3-digit numbers", drill(30,31,r=>{ const a=r(100,899), b=r(15,999-a); return [`${a} + ${b}`, String(a+b)]; }),
+                          drill(30,32,r=>{ const a=r(200,999), b=r(15,a-50); return [`${a} − ${b}`, String(a-b)]; })],
+    4:["4-digit numbers", drill(30,41,r=>{ const a=r(1000,8999), b=r(150,9999-a); return [`${a.toLocaleString("en-AU")} + ${b.toLocaleString("en-AU")}`, String(a+b)]; }),
+                          drill(30,42,r=>{ const a=r(2000,9999), b=r(150,a-500); return [`${a.toLocaleString("en-AU")} − ${b.toLocaleString("en-AU")}`, String(a-b)]; })],
+    5:["5-digit numbers", drill(30,51,r=>{ const a=r(10000,79999), b=r(1500,99999-a); return [`${a.toLocaleString("en-AU")} + ${b.toLocaleString("en-AU")}`, String(a+b)]; }),
+                          drill(30,52,r=>{ const a=r(20000,99999), b=r(1500,a-5000); return [`${a.toLocaleString("en-AU")} − ${b.toLocaleString("en-AU")}`, String(a-b)]; })],
+    6:["decimals", drill(30,63,r=>{ const a=r(11,999)/10**r(1,2), b=r(11,999)/10**r(1,2); return [`${dp(a)} + ${dp(b)}`, dp(a+b)]; }),
+                   drill(30,64,r=>{ const a=r(11,999)/10**r(1,2), b=r(11,999)/10**r(1,2); return a<=b? null : [`${dp(a)} − ${dp(b)}`, dp(a-b)]; })],
+    7:["with negative numbers", drill(30,71,r=>{ const a=r(-20,20), b=r(-20,20); return !a||!b||(a>0&&b>0)? null : [`${sgn(a)} + ${br(b)}`, String(a+b)]; }),
+                                drill(30,72,r=>{ const a=r(-20,20), b=r(-20,20); return !a||!b||(a>0&&b>0&&a>b)? null : [`${sgn(a)} − ${br(b)}`, String(a-b)]; })]
+  };
+  for(let y=1;y<=8;y++){
+    if(MULDIV[y]){ const [label,mul,div]=MULDIV[y];
+      addSet(`Year ${y} · ${label}`, "Maths", pick(shuf(mul, y*11)), [...AR,"Multiplication"]);
+      addSet(`Year ${y} · ${label}`, "Maths", pick(shuf(div, y*11+6)), [...AR,"Division"]); }
+    if(ADDSUB[y]){ const [label,add,sub]=ADDSUB[y];
+      addSet(`Year ${y} · ${label}`, "Maths", add, [...AR,"Addition"]);
+      addSet(`Year ${y} · ${label}`, "Maths", sub, [...AR,"Subtraction"]); }
 
-    const dh=[]; for(let n=1;n<=Math.max(A,20);n++){ dh.push([`Double ${n}`, String(n*2)]); dh.push([`Half of ${n*2}`, String(n)]); }
-    addSet(`Year ${y}`, "Maths", pick(shuf(dh, y*11+1)), [...AR,"Doubles & Halves"]);
-
-    const bondTo = y<=1?10 : y<=3?20 : 100;
-    const bonds=[]; for(let a=0;a<=bondTo;a+= (bondTo===100?5:1)){ bonds.push([`${a} + ? = ${bondTo}`, String(bondTo-a)]); }
-    addSet(`Year ${y} · to ${bondTo}`, "Maths", pick(shuf(bonds, y*11+2)), [...AR,"Number bonds"]);
-
-    if(y>=2){
-      const sqTop = y<=3?10 : y<=4?12 : 15;
-      const sq=[]; for(let n=1;n<=sqTop;n++) sq.push([`${n}²`, String(n*n)]);
-      addSet(`Year ${y} · to ${sqTop}²`, "Maths", sq, [...PW,"Square numbers"]);
+    if(y<=4){
+      const lo=[1,1,11,26][y-1], hi=[10,20,50,100][y-1], dh=[];
+      for(let n=lo;n<=hi;n++){ dh.push([`Double ${n}`, String(n*2)]); dh.push([`Half of ${n*2}`, String(n)]); }
+      addSet(`Year ${y} · to ${hi*2}`, "Maths", pick(shuf(dh, y*11+1)), [...AR,"Doubles & Halves"]);
+      const bondTo=[10,20,100,1000][y-1], step=[1,1,5,50][y-1], bonds=[];
+      for(let a=0;a<=bondTo;a+=step){ bonds.push([`${a} + ? = ${bondTo.toLocaleString("en-AU")}`, String(bondTo-a)]); if(y===1) bonds.push([`? + ${a} = ${bondTo}`, String(bondTo-a)]); }
+      addSet(`Year ${y} · to ${bondTo.toLocaleString("en-AU")}`, "Maths", pick(shuf(bonds, y*11+2)), [...AR,"Number bonds"]);
     }
-    if(y>=4){
-      const rtTop = y<=4?12:15;
-      const rt=[]; for(let n=1;n<=rtTop;n++) rt.push([`√${n*n}`, String(n)]);
-      addSet(`Year ${y} · to ${rtTop*rtTop}`, "Maths", rt, [...PW,"Square roots"]);
+    if(y===6||y===7){
+      const top=y===6?12:15, sq=[]; for(let n=1;n<=top;n++) sq.push([`${n}²`, String(n*n)]);
+      addSet(`Year ${y} · to ${top}²`, "Maths", sq, [...PW,"Square numbers"]);
     }
-
-    if(y>=3){
-      const fr=[]; const fracs = y<=4?[["½",2],["¼",4]]:[["½",2],["¼",4],["⅓",3],["¾",4,3]];
-      for(const f of fracs){ const den=f[1], num=f[2]||1;
-        for(let k=1;k<=12;k++){ const whole=den*k; fr.push([`${f[0]} of ${whole}`, String(whole/den*num)]); } }
+    if(y===7||y===8){
+      const top=y===7?12:15, rt=[]; for(let n=1;n<=top;n++) rt.push([`√${n*n}`, String(n)]);
+      addSet(`Year ${y} · to ${top*top}`, "Maths", rt, [...PW,"Square roots"]);
+    }
+    const FRACS={2:[["½",2],["¼",4],["⅛",8]], 3:[["½",2],["⅓",3],["¼",4],["⅕",5],["⅒",10]], 6:[["¾",4,3],["⅔",3,2],["⅖",5,2],["⅗",5,3],["⅝",8,5],["⅘",5,4]]};
+    if(FRACS[y]){
+      const fr=[]; for(const f of FRACS[y]){ const den=f[1], num=f[2]||1; for(let k=1;k<=(y===2?5:10);k++){ const whole=den*k; fr.push([`${f[0]} of ${whole}`, String(whole/den*num)]); } }
       addSet(`Year ${y}`, "Maths", pick(shuf(fr, y*11+3)), [...FR,"Fractions of amounts"]);
     }
-
-    if(y>=3){
-      const rd=[]; for(let n=11;n<=99;n++) rd.push([`Round ${n} to the nearest 10`, String(Math.round(n/10)*10)]);
-      addSet(`Year ${y}`, "Maths", pick(shuf(rd, y*11+4)), [...PV,"Rounding to 10"]);
+    if(y===4){
+      addSet("Year 4", "Maths", drill(30,43,r=>{ const n=r(11,999); return n%10===0||n%10===5? null : [`Round ${n} to the nearest 10`, String(Math.round(n/10)*10)]; }), [...PV,"Rounding to 10"]);
+      addSet("Year 4", "Maths", drill(30,44,r=>{ const n=r(110,9999); return n%100===0||n%100===50? null : [`Round ${n.toLocaleString("en-AU")} to the nearest 100`, String(Math.round(n/100)*100)]; }), [...PV,"Rounding to 100"]);
     }
-    if(y>=5){
-      const rd=[]; for(let n=120;n<=980;n+=7) rd.push([`Round ${n} to the nearest 100`, String(Math.round(n/100)*100)]);
-      addSet(`Year ${y}`, "Maths", pick(shuf(rd, y*11+5)), [...PV,"Rounding to 100"]);
-    }
+    if(y===5) addSet("Year 5", "Maths", drill(30,53,r=>{ const n=r(1100,99999); return n%1000===0||n%1000===500? null : [`Round ${n.toLocaleString("en-AU")} to the nearest 1,000`, String(Math.round(n/1000)*1000)]; }), [...PV,"Rounding to 1,000"]);
+    if(y===7) addSet("Year 7", "Maths", drill(30,73,r=>{ const m=r(1001,99999); if(m%10===0||m%100===50) return null; return [`Round ${dp(m/1000)} to 1 decimal place`, (Math.round(m/100)/10).toFixed(1)]; }), [...PV,"Rounding decimals"]);
   }
 
   // MATHS, extra topic areas
@@ -2547,144 +2544,1114 @@ const GRAMMAR = {
     {name:"Plurals", path:["Grammar","Nouns"], cards:[["Plural article (le/la →)","les"],["Plural of 'chien'","chiens"],["Plural of 'maison'","maisons"],["Plural of 'livre'","livres"]]}
   ]
 };
-/* ---- GRADE SETS: everything needed for a topic at a year level, in two difficulties ---- */
+/* Science for each year, matched to AC v9 Science Understanding (Years 1 to 8).
+   [question, answer, "wrong|wrong|wrong"] is multiple choice; [question, answer, [also accepted]] is typed. */
+const GRADE_SCIENCE={
+ 1:{ /* needs of living things; daily and seasonal change; pushes and pulls */
+  Easy:[["Which of these do all animals need to stay alive?","water","toys|money|music"],["Which of these do plants need to grow?","sunlight","shoes|music|toys"],
+   ["Where does a bird usually raise its chicks?","a nest","a burrow|a hive|a web"],["Where do bees live?","a hive","a nest|a burrow|a den"],
+   ["Where does a wombat live?","a burrow","a nest|a hive|a web"],["Which of these do animals need to breathe?","air","sand|rocks|plastic"],
+   ["When is it usually dark outside?","at night","in the morning|at lunchtime|in the afternoon"],["What gives us light during the day?","the Sun","the Moon|the stars|clouds"],
+   ["Which season is usually the hottest?","summer","winter|autumn|spring"],["Which season is usually the coldest?","winter","summer|spring|autumn"],
+   ["Is opening a drawer a push or a pull?","a pull","a push"],["Is kicking a ball a push or a pull?","a push","a pull"],
+   ["Is tugging a rope a push or a pull?","a pull","a push"],["Is pressing a doorbell a push or a pull?","a push","a pull"]],
+  Medium:[["Why do animals need shelter?","to stay safe and out of bad weather","to look pretty|to hear music|to get heavier"],
+   ["What do plants take in through their roots?","water","sunlight|music|plastic"],["A pet dog needs food, water, shelter and…","air","a ball|a collar|a television"],
+   ["How many seasons are there in a year?","4",["four"]],["Which season comes after winter?","spring","summer|autumn|winter"],
+   ["Which season comes after summer?","autumn","spring|winter|summer"],["In which season do many trees lose their leaves?","autumn","spring|summer|winter"],
+   ["What should you wear outside on a cold winter day?","a warm jacket","a swimsuit|sandals|a sunhat"],
+   ["What should you wear outside on a sunny summer day?","a hat and sunscreen","a thick coat|gumboots|a scarf"],
+   ["When does the Sun rise?","in the morning","in the evening|at midnight|at lunchtime"],
+   ["A possum sleeps during the day. When does it look for food?","at night","in the morning|at lunchtime|never"],
+   ["What happens to a ball when you kick it harder?","it goes faster and further","it stops|it goes slower|nothing"],
+   ["What makes a swing move?","a push or a pull","the colour of the swing|music|the clouds"],
+   ["If you squeeze a ball of playdough, what changes?","its shape","its colour|its smell|its name"]],
+  Hard:[["Which of these is NOT a basic need of animals?","toys","food|water|air"],
+   ["Why does a frog live near a pond?","it needs water nearby","it is too cold anywhere else|it cannot see on land|it eats rocks"],
+   ["A plant is kept in a dark cupboard for weeks. What will happen?","it will become weak and pale","it will grow faster|it will turn blue|nothing will change"],
+   ["What does a koala get from gum leaves?","food and most of its water","shelter only|air|light"],
+   ["What do we call water falling from clouds?","rain","wind|fog|sunshine"],["Which tool tells us how hot or cold it is?","a thermometer","a ruler|a clock|scales"],
+   ["Which is a sign that winter is coming?","the days getting colder","the days getting hotter|lots of flowers blooming|the beach getting warmer"],
+   ["In which season do lots of flowers bloom?","spring","winter|autumn"],
+   ["You push a toy car gently and then hard. Which push makes it go further?","the hard push","the gentle push|they go the same distance"],
+   ["You push a ball to the left. Which way does it move?","to the left","to the right|up|it stays still"],
+   ["Which needs a stronger pull: an empty wagon or a wagon full of bricks?","a wagon full of bricks","an empty wagon|they need the same pull"],
+   ["A push or a pull can change an object's speed, its direction or its…","shape","colour|smell|name"],
+   ["When you stretch a rubber band, are you pushing or pulling it?","pulling","pushing"],["When you squash a can, are you pushing or pulling it?","pushing","pulling"]],
+  Challenge:[["A bird builds its nest high in a tree. How does this help?","it keeps the eggs safe from animals that eat them","it keeps the bird cool only|it helps the tree grow|it makes food"],
+   ["Why do people put out bird baths in hot summers?","birds need water to drink","birds need shade|to scare birds away|birds eat water plants"],
+   ["Rain stops your class going outside. This is a change in the…","weather","season|year|month"],
+   ["Why do many animals grow thicker fur in winter?","to keep warm","to look bigger|to swim faster|to hide from the rain"],
+   ["Why do many farmers plant seeds in spring?","it is getting warmer and there is more sunlight","it is the coldest season|plants grow best in the dark|there is never any rain"],
+   ["A ball is rolling towards you. You push it the other way. What happens?","it slows down or changes direction","it speeds up towards you|it turns into a square|nothing"],
+   ["Two children pull a rope in opposite directions, just as hard as each other. What happens?","the rope does not move","the rope moves left|the rope moves right|the rope disappears"],
+   ["Which is easier to push: an empty shopping trolley or a full one?","an empty one","a full one|they are the same"],
+   ["Why might a dog pant on a hot day?","to cool down","to warm up|because it is hungry|to fall asleep"],
+   ["Which change happens every single day?","day turning into night","summer turning into winter|a baby growing up|a tree falling over"],
+   ["Which change happens once a year?","summer coming around again","the Sun rising|lunchtime|night falling"],
+   ["How could you make a toy boat move across a pond?","push it or blow on it","paint it|turn off the lights|look at it"],
+   ["Why do we need more lights on in winter evenings?","it gets dark earlier in winter","the Sun is brighter|lights work better in winter|it is never dark in summer"]]
+ },
+ 2:{ /* Earth in the solar system and the sky; sound; physical changes to materials */
+  Easy:[["What is the name of the planet we live on?","Earth","Mars|the Moon|the Sun"],["What is the closest star to Earth?","the Sun","the Moon|Mars|a comet"],
+   ["What travels around the Earth?","the Moon","the Sun|Mars|the stars"],["Is the Sun a star or a planet?","a star","a planet"],["Is Earth a star or a planet?","a planet","a star"],
+   ["Where does the Sun rise?","in the east","in the west|in the north|in the south"],["Where does the Sun set?","in the west","in the east|in the north|in the south"],
+   ["Which of these makes a sound when you hit it?","a drum","a pillow|a cloud|a feather"],["Which part of your body do you hear with?","your ears","your eyes|your nose|your hands"],
+   ["Which material can be bent easily without breaking?","a pipe cleaner","a glass cup|a china plate|a brick"],["Which material can be stretched?","a rubber band","a rock|a wooden block|a glass jar"],
+   ["What happens to a dry twig if you bend it too far?","it breaks","it stretches|it melts|it grows"],["Which is easier to hear from far away?","a loud sound","a soft sound"]],
+  Medium:[["What do all sounds come from?","vibrations","colours|light|heat"],["When you pluck a guitar string, what does the string do?","it vibrates","it melts|it stays still|it glows"],
+   ["How can you make a drum sound louder?","hit it harder","hit it more softly|paint it|cover it with a towel"],
+   ["What travels around the Sun once a year?","the Earth","the Moon only|the stars|the clouds"],
+   ["At what time of day is the Sun highest in the sky?","around midday","early morning|evening|midnight"],
+   ["When can you usually see the stars?","at night","at midday|in the morning|never"],["Does the Moon make its own light?","no, it reflects light from the Sun","yes"],
+   ["The Moon seems to change shape during the month. What do we call these shapes?","phases","seasons|tides|orbits"],
+   ["Is the Moon a planet?","no, it is a moon that travels around Earth","yes, it is a planet|it is a star|it is the Sun"],
+   ["You roll a ball of playdough into a snake. What has changed?","its shape, but it is still playdough","it is a new material|it has disappeared|it has turned into rubber"],
+   ["What happens when you twist a piece of wire?","it changes shape","it turns into plastic|it melts|it makes light"],
+   ["Ripping a piece of paper is an example of…","breaking","stretching|melting|bending"],
+   ["Which actions change a material's shape without making a new material?","bending, twisting and stretching","burning|cooking|rusting"]],
+  Hard:[["How many planets are in our solar system?","8",["eight"]],["Which planet is closest to the Sun?","Mercury","Venus|Earth|Mars"],
+   ["Which planet is the biggest?","Jupiter","Saturn|Earth|Neptune"],["Which is bigger, the Sun or the Earth?","the Sun","the Earth|they are the same size"],
+   ["Why does the Sun look small in the sky?","it is very far away","it is tiny|it is behind clouds|it is shrinking"],
+   ["As the day goes on, the Sun seems to move across the sky from…","east to west","west to east|north to south|south to north"],
+   ["You twang a ruler on a desk. Which makes a higher sound: a short part sticking out or a long part?","a short part","a long part|they sound the same"],
+   ["What do we call how high or low a sound is?","pitch","volume|echo|colour"],["What do we call how loud or soft a sound is?","volume","pitch|speed|colour"],
+   ["You stretch a rubber band and let go. What happens?","it goes back to its shape","it stays stretched forever|it turns into glue|it melts"],
+   ["Which of these would stretch the most?","a balloon","a pencil|a glass|a stone"],["You bend a paper clip. Is it still metal?","yes","no"],
+   ["Crushing a can changes its…","shape","material|colour|name"]],
+  Challenge:[["Why does the Sun seem to move across the sky?","the Earth is spinning","the Sun goes around the Earth each day|the wind blows the Sun|the Sun is falling"],
+   ["Why can't we usually see stars during the day?","the Sun's light is too bright","the stars go away|the stars switch off|clouds always hide them"],
+   ["You put your hand on your throat and hum. What do you feel?","vibrations","heat|nothing|cold air"],
+   ["Why does touching a ringing bell make it go quiet?","it stops the bell vibrating","it makes the bell colder|it changes the bell's colour|it makes the bell lighter"],
+   ["How can you make a higher note on a stretched rubber band?","stretch it tighter","make it looser|paint it|put it in water"],
+   ["Sound gets from a drum to your ears by travelling through the…","air","light|clouds|Sun"],
+   ["Which of these changes can NOT be undone?","snapping a stick in half","bending a straw|stretching a rubber band|squashing playdough"],
+   ["Why are bike tyres made of rubber?","rubber can bend and squash without breaking","rubber is see-through|rubber is very heavy|rubber is hot"],
+   ["About how often does the Moon look like a full circle?","once a month","once a day|once a week|once a year"],
+   ["Which of these planets can you sometimes see in the night sky without a telescope?","Venus","Neptune|the Sun|Pluto"],
+   ["Why would glass be a bad material for a playground ball?","glass breaks easily","glass is too soft|glass stretches|glass bounces too high"],
+   ["Which object changes shape when you sit on it but then goes back?","a cushion","a chair leg|a brick|a glass"],
+   ["A tight drum skin and a loose drum skin are hit. Which makes the higher sound?","the tight one","the loose one|they sound the same"]]
+ },
+ 3:{ /* living and non-living, life cycles; soils, rocks and minerals; heat; solids, liquids and change of state */
+  Easy:[["Is a rock living or non-living?","non-living","living"],["Is a mushroom living or non-living?","living","non-living"],
+   ["Is a cloud living or non-living?","non-living","living"],["Is a tree living or non-living?","living","non-living"],
+   ["What does a caterpillar turn into?","a butterfly or a moth","a bird|a frog|a spider"],["What does a tadpole grow into?","a frog","a fish|a lizard|a snake"],
+   ["What grows from a seed?","a plant","a rock|an egg|a cloud"],["Which of these is a liquid?","water","ice|wood|a rock"],["Which of these is a solid?","a brick","juice|milk|water"],
+   ["What happens to ice when it is heated?","it melts","it freezes|it gets harder|it grows"],
+   ["What happens to water when it is put in a freezer?","it freezes into ice","it boils|it melts|it disappears"],
+   ["Which of these is a source of heat?","the Sun","the Moon|a block of ice|a shadow"],["Which tool measures temperature?","a thermometer","a ruler|scales|a stopwatch"],
+   ["What is soil mostly made from?","tiny bits of rock and rotted plant matter","only sand|only water|plastic"]],
+  Medium:[["Which of these do all living things do?","grow","fly|walk|swim"],["Which is NOT something all living things do?","walk","grow|reproduce|need food or energy"],
+   ["Living things reproduce. This means they…","make more of their own kind","get bigger|move around|change colour"],
+   ["What is the order of a frog's life cycle?","egg, tadpole, froglet, adult frog","tadpole, egg, frog, froglet|frog, egg, froglet, tadpole|egg, froglet, tadpole, frog"],
+   ["What is the order of a butterfly's life cycle?","egg, caterpillar, pupa, butterfly","egg, pupa, caterpillar, butterfly|caterpillar, egg, butterfly, pupa|pupa, egg, caterpillar, butterfly"],
+   ["What is the order of a flowering plant's life cycle?","seed, seedling, adult plant, flower, fruit with seeds","seedling, seed, fruit, flower, adult plant|flower, seedling, seed, fruit, adult plant|fruit, flower, seed, seedling, adult plant"],
+   ["Which type of soil holds the most water?","clay","sand|gravel|pebbles"],["Which type of soil lets water drain through fastest?","sandy soil","clay soil|loam|wet mud"],
+   ["Good garden soil that mixes sand, clay and rotted plants is called…","loam","gravel|granite|chalk"],
+   ["Heat always moves from…","a hotter object to a colder one","a colder object to a hotter one|top to bottom only|dark to light"],
+   ["You hold a cold drink can. Why does your hand feel cold?","heat moves from your hand into the can","cold moves from the can into your hand|the can makes cold|your hand stops making heat"],
+   ["What happens to chocolate left in a hot car?","it melts","it freezes|it gets harder|it grows"],["A liquid takes the shape of its…","container","lid|colour|label"],
+   ["Does a solid keep its own shape?","yes","no"]],
+  Hard:[["Is a seed living or non-living?","living","non-living"],
+   ["Is a wooden table living or non-living?","non-living, but the wood was once living","living|it was never living|it is a mineral"],
+   ["How is a chicken's life cycle different from a frog's?","a chick looks like a small adult when it hatches","chickens lay eggs in water|chickens have a tadpole stage|chickens do not lay eggs"],
+   ["How is a butterfly's life cycle different from a dog's?","a butterfly's body changes completely as it grows","a butterfly does not grow|dogs lay eggs|butterflies are born as adults"],
+   ["What do we call it when an animal's body changes completely as it grows, like a frog?","metamorphosis","hibernation|migration|melting"],
+   ["What is a mineral?","a natural solid that rocks are made of","a type of plant|a liquid in the ground|a soil animal"],
+   ["Why is soil an important Earth resource?","plants grow in it and give us food","it makes light|it fuels cars|it makes clouds"],
+   ["Why are rocks an important Earth resource?","we use them to build things","they make oxygen|they are food|they make rain"],
+   ["At what temperature does pure water freeze?","0°C",["0","0 degrees","zero"]],["At what temperature does pure water boil at sea level?","100°C",["100","100 degrees"]],
+   ["What do we call the change from a solid to a liquid?","melting","freezing|boiling|condensing"],["What do we call the change from a liquid to a solid?","freezing","melting|boiling|evaporating"],
+   ["A metal spoon is left in hot soup. What happens to its handle?","it gets warmer","it gets colder|it melts|nothing"],
+   ["Which material lets heat move through it quickly?","metal","wood|plastic|wool"]],
+  Challenge:[["Butter is taken out of the fridge on a warm day. What happens?","it softens and starts to melt","it freezes harder|it boils|nothing at all"],
+   ["Why do ice blocks melt faster in the sun than in the shade?","the sun gives them more heat energy","the shade is hotter|the sun makes them colder|ice is attracted to light"],
+   ["Melted chocolate is put in the fridge. What happens?","it becomes solid again","it stays liquid forever|it turns into a gas|it turns to powder"],
+   ["Can melting ice be reversed?","yes, by freezing it again","no, never"],
+   ["Why do people wear woollen jumpers in winter?","wool slows down heat leaving your body","wool makes its own heat|wool is cold|wool lets heat out quickly"],
+   ["A hot cup of cocoa is left on the table. What happens to its temperature?","it cools down to room temperature","it gets hotter|it freezes|it stays hot forever"],
+   ["Which makes a better pot handle, metal or wood?","wood, because heat moves through it slowly","metal, because heat moves through it quickly|both are the same|neither"],
+   ["Which rock feels gritty because it is made of grains of sand?","sandstone","marble|granite|slate"],
+   ["You can see coloured specks in granite. What are they?","minerals","seeds|fossils|plastic"],
+   ["Which is the odd one out: oak tree, mushroom, crystal, fish?","crystal","oak tree|mushroom|fish"],
+   ["What is it called when a seed starts to grow?","germination","pollination|melting|metamorphosis"],
+   ["Why does a frog lay so many eggs?","many eggs and tadpoles get eaten","frogs like big numbers|eggs keep each other warm|to keep the pond full"],
+   ["A sealed jar of water is left in the freezer. What happens to the amount of water in it?","it stays the same; it is just frozen","it disappears|it doubles|it turns into air"]]
+ },
+ 4:{ /* food chains; the water cycle; friction, gravity and magnetism; natural and made materials */
+  Easy:[["What do we call a living thing that makes its own food using sunlight?","a producer","a consumer|a decomposer|a predator"],
+   ["What do we call a living thing that eats other living things?","a consumer","a producer|a decomposer|a mineral"],
+   ["Which of these is a producer?","grass","a rabbit|a fox|a mushroom"],["Which of these is a decomposer?","a mushroom","a gum tree|a kangaroo|an eagle"],
+   ["What is rain, hail or snow falling from clouds called?","precipitation","evaporation|condensation|collection"],
+   ["What force pulls things down towards the Earth?","gravity","friction|magnetism|wind"],["What force slows down a sliding object?","friction","gravity|magnetism|light"],
+   ["Which object would a magnet pick up?","an iron nail","a plastic spoon|a wooden block|a rubber band"],
+   ["Is wool a natural or a made material?","natural","made"],["Is plastic a natural or a made material?","made","natural"],
+   ["Is cotton a natural or a made material?","natural","made"],["Is glass a natural or a made material?","made","natural"],
+   ["Where does the energy in a food chain first come from?","the Sun","water|soil|the Moon"]],
+  Medium:[["In grass → rabbit → fox, what is the rabbit?","a consumer that eats plants","a producer|a decomposer|the top predator"],
+   ["In grass → grasshopper → frog → snake, which is the producer?","grass","grasshopper|frog|snake"],
+   ["In a food chain, what do the arrows show?","which way the energy (food) goes","which animal is biggest|which animal is fastest|where animals live"],
+   ["What do decomposers do?","break down dead plants and animals","make food from sunlight|hunt other animals|make rain"],
+   ["What do we call liquid water changing into water vapour?","evaporation","condensation|precipitation|freezing"],
+   ["What do we call water vapour cooling into tiny drops, like in clouds?","condensation","evaporation|precipitation|melting"],
+   ["What powers the water cycle?","the Sun's heat","the Moon|the fish|the soil"],["Where is most of Earth's water?","in the oceans","in rivers|in clouds|in lakes"],
+   ["Which surface has the most friction?","sandpaper","ice|glass|a polished floor"],
+   ["What happens when two north poles of magnets are pushed together?","they push apart (repel)","they pull together (attract)|nothing|they melt"],
+   ["What happens when a north pole and a south pole are put close together?","they pull together (attract)","they push apart (repel)|nothing|they spin"],
+   ["Why are saucepans made of metal?","metal is strong and heat passes through it well","metal is see-through|metal is soft|metal floats"],
+   ["Why are windows made of glass?","glass is transparent (see-through)","glass is bendy|glass is magnetic|glass soaks up water"],
+   ["Why are raincoats often made of plastic?","plastic is waterproof","plastic is see-through|plastic is magnetic|plastic is heavy"]],
+  Hard:[["If all the foxes in an area died out, what would probably happen to the number of rabbits?","it would go up","it would go down|it would stay the same|rabbits would become foxes"],
+   ["Why are producers always at the start of a food chain?","they make their own food using sunlight","they are the biggest|they eat everything|they live the longest"],
+   ["Which of these helps break down dead leaves in soil?","an earthworm","a hawk|a gum tree|a koala"],
+   ["What would happen to dead leaves in a forest if there were no decomposers?","they would pile up","they would turn into rain|they would grow back|they would make food"],
+   ["What do we call rainwater soaking into the ground?","infiltration","evaporation|condensation|transpiration"],
+   ["Water vapour leaving plant leaves is called…","transpiration","precipitation|condensation|infiltration"],
+   ["Why does a glass of iced water get wet on the outside?","water vapour in the air condenses on the cold glass","water leaks through the glass|the ice melts on the outside|the glass sweats"],
+   ["Why do sports shoes have rubber soles with grooves?","to increase friction so you don't slip","to make them lighter|to slide better on ice|to reduce friction"],
+   ["Which force makes a skateboard slow down and stop on flat ground?","friction","gravity|magnetism|the wind only"],
+   ["Which of these metals is attracted to a magnet?","iron","aluminium|copper|gold"],["Can a magnet's pull work through a sheet of paper?","yes","no"],
+   ["Why does a dropped ball fall instead of floating?","gravity pulls it towards Earth","friction pulls it down|magnetism pulls it|air pushes it down"],
+   ["Why are bridges often built with steel?","steel is very strong","steel is as light as paper|steel is see-through|steel is soft"],
+   ["Which made material is made mainly from sand?","glass","plastic|paper|nylon"]],
+  Challenge:[["In grass → grasshopper → lizard → kookaburra, what eats the lizard?","the kookaburra","the grasshopper|the grass|nothing"],
+   ["In grass → grasshopper → lizard → kookaburra, what would happen to the grass if all grasshoppers disappeared?","it would grow more","it would die out|it could not change|it would start eating lizards"],
+   ["A snake eats a mouse that ate seeds. Where did the snake's energy first come from?","the Sun","the mouse only|the soil|the snake made it"],
+   ["Why does a puddle dry up faster on a hot, windy day?","heat and wind speed up evaporation","wind makes it rain|cold air evaporates water|the puddle condenses"],
+   ["Rain runs down a hill into a river and then into the sea. What can happen to it next in the water cycle?","it evaporates from the sea","it turns into rock|it stays in the sea forever|it freezes straight into clouds"],
+   ["Why is it easier to slide on ice than on carpet?","ice has less friction","ice has more friction|carpet has no friction|gravity is weaker on ice"],
+   ["A magnet is held over a pile of coins and steel paper clips. Only the clips jump up. Why?","the clips contain iron, which magnets attract","the coins are too heavy|magnets prefer small things|the coins are magnetic"],
+   ["How do a bike's brakes slow it down?","they rub on the wheel and make friction","they use magnets|they make gravity stronger|they cool the wheels"],
+   ["A ball rolled on grass stops sooner than one rolled on a smooth floor. Why?","grass makes more friction","grass has less gravity|the floor has more friction|grass is magnetic"],
+   ["Why are cotton clothes good for hot weather?","cotton is light and lets air through","cotton is waterproof|cotton traps heat in|cotton is shiny"],
+   ["Why might a builder choose bricks instead of glass for a wall?","bricks are strong and not see-through","bricks are clear|bricks float|glass is stronger"],
+   ["What would happen to a food chain if all the producers died?","the consumers would run out of food","nothing would change|the consumers would make food|decomposers would make food from sunlight"],
+   ["You throw a ball straight up. Why does it come back down?","gravity pulls it back towards Earth","friction pushes it down|magnets in the ground pull it|it runs out of air"]]
+ },
+ 5:{ /* adaptations; weathering and erosion; light; solids, liquids and gases as particles */
+  Easy:[["Which of these is a source of light?","a torch","a mirror|the Moon|a window"],["Does light travel in straight lines or curves?","straight lines","curves|circles|zigzags"],
+   ["What forms when an object blocks light?","a shadow","a reflection|a rainbow|an echo"],["What does a mirror do to light?","reflects it","makes it|soaks it all up|stops it"],
+   ["Which state of matter keeps its own shape?","solid","liquid|gas"],["Which state of matter spreads out to fill its whole container?","gas","solid|liquid"],
+   ["Which state of matter can be poured but keeps the same volume?","liquid","solid|gas"],
+   ["What is the breaking down of rock into smaller pieces called?","weathering","erosion|deposition|melting"],
+   ["What is the carrying away of broken rock and soil called?","erosion","deposition|weathering|condensation"],
+   ["What is the dropping of sand and soil in a new place called?","deposition","erosion|weathering|evaporation"],
+   ["What is an adaptation?","a feature or behaviour that helps a living thing survive","a type of habitat|a kind of rock|a food chain"],
+   ["Why do ducks have webbed feet?","to help them swim","to help them climb trees|to keep warm|to dig burrows"],
+   ["What does a camel store in its hump?","fat","water|air|milk"]],
+  Medium:[["Why do cacti have spines instead of wide leaves?","to lose less water and keep animals away","to catch insects|to make more food|to soak up rain"],
+   ["Why do polar bears have thick fur and a layer of fat?","to keep warm in the cold","to swim faster|to look bigger|to stay cool"],
+   ["Many desert animals hide in burrows during the day. Is this a structural or a behavioural adaptation?","behavioural","structural"],
+   ["An animal blending in with its surroundings is called…","camouflage","hibernation|migration|reflection"],
+   ["Why does a kangaroo lick its forearms on hot days?","to cool down as the saliva evaporates","to clean its fur|to taste salt|to warm up"],
+   ["Which carries away the most soil from a riverbank?","fast-flowing water","still water|sunlight|moonlight"],["What builds sand dunes?","wind","rivers|glaciers|earthquakes"],
+   ["What do we call light bending as it passes from air into water?","refraction","reflection|absorption|a shadow"],
+   ["Why does a straw look bent in a glass of water?","light bends (refracts) as it passes between water and air","the straw really bends|the glass is curved|the water reflects all the light"],
+   ["Which material lets almost all light through?","clear glass","wood|cardboard|frosted plastic"],["A material that lets no light through is…","opaque","transparent|translucent|reflective"],
+   ["A material that lets some light through, but you can't see clearly through it, is…","translucent","transparent|opaque|reflective"],
+   ["In which state are particles packed tightly in fixed positions?","solid","liquid|gas"],
+   ["In which state are particles far apart and moving fast in all directions?","gas","solid|liquid"]],
+  Hard:[["Why is your shadow longest early in the morning?","the Sun is low in the sky","the Sun is at its highest|the Sun is closer|you are taller in the morning"],
+   ["You move a torch closer to a toy. What happens to the toy's shadow?","it gets bigger","it gets smaller|it disappears|it stays the same"],
+   ["Why can't you see around corners?","light travels in straight lines","light is too slow|corners soak up light|your eyes only face forward"],
+   ["What happens when light hits a smooth, shiny surface?","it reflects","it is all absorbed|it bends into the surface|it turns into sound"],
+   ["Why can we see objects that don't make their own light?","light bounces off them into our eyes","our eyes send out light|they glow a little|sound helps us see"],
+   ["Why does a gas fill the whole room it is in?","its particles move freely and spread out","its particles are stuck together|gas is heavy|its particles are bigger"],
+   ["Why is a solid hard to squash?","its particles are already packed tightly together","its particles move very fast|it has no particles|its particles are far apart"],
+   ["Why can a liquid be poured?","its particles can slide past each other","its particles are fixed in place|its particles are far apart|it has no particles"],
+   ["Which of these is a slow change to Earth's surface?","a river wearing away a valley","an earthquake|a landslide|a volcanic eruption"],
+   ["Which of these is a fast change to Earth's surface?","a landslide","a river carving a canyon|wind smoothing a rock|a glacier moving"],
+   ["How can plant roots cause weathering?","they grow into cracks and split rocks","they melt rocks|they make rocks grow|they glue rocks together"],
+   ["Water freezes in a crack in a rock and expands. What does this cause?","the rock splits (weathering)","the rock melts|the rock grows|deposition"],
+   ["Some Australian birds fly north in winter. Why?","to find warmer weather and more food","to find snow|to lay eggs in ice|they get lost"],
+   ["Why do some desert frogs bury themselves underground?","to stay moist until rain comes","to catch fish|to keep warm|to lay eggs in sand"]],
+  Challenge:[["How does a cactus's thick, waxy skin help it survive?","it reduces water loss","it attracts insects|it makes it heavier|it keeps it cold at night"],
+   ["Why do echidnas have spines?","to protect them from predators","to help them swim|to catch rain|to keep cool"],
+   ["How do many bats find insects in the dark?","by listening for echoes of their calls","by smell alone|with glowing eyes|by feeling the wind"],
+   ["Waves crash against a cliff for thousands of years. What happens to the cliff?","it is slowly worn away","it grows taller|nothing|it turns to sand overnight"],
+   ["Why do farmers plant rows of trees beside paddocks?","roots hold soil and trees slow the wind, reducing erosion","to make the soil hotter|to attract more wind|to drop more rocks"],
+   ["Why does a river drop sand and mud where it flows into the sea?","the water slows down","the water speeds up|the sea pushes it uphill|salt sticks to mud"],
+   ["A periscope uses two mirrors to see over a wall. Which property of light does it use?","reflection","refraction|absorption|shadows"],
+   ["Why does the smell of perfume spread across a room?","gas particles move and spread out","the perfume is heavy|light carries it|the particles stay together"],
+   ["Why does a balloon get bigger when you blow more air into it?","more gas particles push on the inside of the balloon","the rubber grows|the air particles get bigger|the balloon melts"],
+   ["When ice melts, what happens to its particles?","they gain energy and can slide past each other","they disappear|they get smaller|they stop moving"],
+   ["Why are shadows short in the middle of the day?","the Sun is high in the sky","the Sun is low|there is less light|the Sun is closer"],
+   ["Which object would make the darkest shadow?","a wooden block","a clear glass|a sheet of tissue paper|a clear plastic bag"],
+   ["Why can't a gas be poured into an open bowl and stay there like water?","its particles spread out in all directions","gases are too heavy|gas particles stick to the bowl|gases have fixed shapes"]]
+ },
+ 6:{ /* habitats and physical conditions; Earth's tilt, rotation and orbit; electric circuits; reversible and irreversible change */
+  Easy:[["How long does Earth take to spin once on its axis?","about 24 hours (a day)","a week|a month|a year"],
+   ["How long does Earth take to travel once around the Sun?","about 365 days (a year)","a day|a month|a week"],
+   ["What causes day and night?","Earth spinning on its axis","Earth going around the Sun|the Moon blocking the Sun|clouds"],
+   ["Which material is a good conductor of electricity?","copper","plastic|rubber|wood"],["Which material is an electrical insulator?","rubber","copper|iron|aluminium foil"],
+   ["What does a battery do in a circuit?","provides the energy","turns it off|blocks the current|nothing"],
+   ["What does a switch do in a circuit?","opens or closes the circuit","stores energy|makes light|makes the battery bigger"],
+   ["Is melting chocolate a reversible or irreversible change?","reversible","irreversible"],["Is cooking an egg a reversible or irreversible change?","irreversible","reversible"],
+   ["Is dissolving sugar in water a reversible or irreversible change?","reversible","irreversible"],["Is burning paper a reversible or irreversible change?","irreversible","reversible"],
+   ["Is rusting a reversible or irreversible change?","irreversible","reversible"],["Is freezing water a reversible or irreversible change?","reversible","irreversible"],
+   ["Which physical condition do plants need to make food?","sunlight","darkness|snow|silence"]],
+  Medium:[["What causes the seasons?","the tilt of Earth's axis as it orbits the Sun","Earth moving closer to and further from the Sun|the Moon|clouds"],
+   ["When it is summer in Australia, which half of Earth is tilted towards the Sun?","the Southern Hemisphere","the Northern Hemisphere"],
+   ["In which season are the days longest in Australia?","summer","winter|autumn|spring"],["Which way does Earth spin?","towards the east","towards the west|it does not spin|north to south"],
+   ["What does a circuit need for electricity to flow?","a complete loop with no gaps","a gap in it|two switches open|a rubber wire"],
+   ["Why are electrical wires covered in plastic?","plastic is an insulator and stops shocks","plastic conducts electricity|it makes the wire faster|it adds energy"],
+   ["What energy change happens in a light globe?","electrical energy to light and heat","light to electrical|sound to light|heat to electrical"],
+   ["What energy change happens in a buzzer?","electrical energy to sound","sound to electrical|light to sound|heat to sound"],
+   ["What energy change happens in a solar panel?","light energy to electrical energy","electrical to light|sound to electrical|heat to sound"],
+   ["How can you get the salt back from salty water?","evaporate the water","freeze it|stir it|add more water"],["What new substance forms when iron rusts?","iron oxide (rust)","pure iron|water|salt"],
+   ["A cake has been baked. Can you get the raw egg and flour back?","no, new substances have formed","yes, by cooling it|yes, by freezing it|yes, by adding water"],
+   ["Why do seedlings grow poorly in very dry soil?","they do not get enough water","they get too much light|the soil is too cold|they get too much water"],
+   ["Which physical condition is a desert habitat short of?","water","sunlight|heat|sand"]],
+  Hard:[["Why does the Sun climb higher in the sky in summer than in winter?","Earth's tilt changes how directly the Sun shines on us as we orbit","the Sun moves closer|the Moon blocks it in winter|the Sun changes size"],
+   ["Why is it summer in Australia when it is winter in Europe?","the Southern Hemisphere is tilted towards the Sun while the Northern is tilted away","Australia is closer to the Sun|Europe has more clouds|the Moon blocks Europe"],
+   ["At the equator, how long is daytime through the year?","about 12 hours all year","it changes a lot|it is always dark|24 hours"],
+   ["How does the time Mars takes to orbit the Sun compare with Earth's?","longer, because Mars is further from the Sun","shorter|the same|Mars does not orbit the Sun"],
+   ["Which planet takes the shortest time to orbit the Sun?","Mercury","Neptune|Earth|Jupiter"],
+   ["A globe in a circuit does not light up. What could be the reason?","there is a gap in the circuit","the wires are copper|the switch is closed|the battery is new"],
+   ["Two globes are in a single loop (series). One breaks. What happens to the other?","it goes out","it gets brighter|it stays the same|it flashes"],
+   ["Which of these would complete a circuit if put in a gap?","a steel key","a plastic ruler|a rubber band|a wooden peg"],
+   ["Which of these is an irreversible change?","bread toasting","ice melting|water boiling|salt dissolving"],
+   ["Which of these is a reversible change?","wax melting","wood burning|a cake baking|a nail rusting"],
+   ["What are signs that a new substance has formed?","a colour change, gas bubbles, or heat or light given off","a change of shape|a change of size|being cut in half"],
+   ["How would a long drought affect the plants and animals in a habitat?","fewer plants grow, so animals have less food and water","more plants grow|animals get more water|nothing changes"],
+   ["Why do many plants grow more slowly in winter?","there is less sunlight and it is colder","there is more sunlight|it never rains in winter|plants sleep all winter"],
+   ["Why is salty water a better conductor than pure water?","the dissolved salt lets electricity flow","salty water is colder|pure water is a metal|salt is an insulator"]],
+  Challenge:[["Why are winter days shorter in Australia?","the Southern Hemisphere is tilted away from the Sun","the Sun is further away|Earth spins faster in winter|the Moon blocks the Sun"],
+   ["The Sun sets earlier in Hobart in June than in December. Why?","in June the Southern Hemisphere is tilted away from the Sun","Earth is closer to the Sun in June|Earth spins faster in June|clouds cover the Sun"],
+   ["If Earth's axis had no tilt, what would happen to the seasons?","there would be almost no seasons","seasons would be stronger|every day would be winter|there would be no night"],
+   ["Why do globes get dimmer when you add more globes in a single loop?","the battery's energy is shared between more globes","the wire gets shorter|globes block each other's light|the switch turns off"],
+   ["Why should you never use a hair dryer near a bath?","water with things dissolved in it conducts electricity and can give a shock","water is an insulator|it makes the bath cold|it uses too much water"],
+   ["Why is copper used inside electrical wires?","it is a very good conductor","it is an insulator|it is a plastic|it is magnetic"],
+   ["You stir sugar into hot tea and it disappears. Is the sugar gone?","no, it dissolved and is still there","yes, it was destroyed|it turned into water|it evaporated"],
+   ["Why does a nail rust faster near the beach?","salty, damp air speeds up rusting","sand protects it|sea air has no oxygen|cold air causes rust"],
+   ["Which change gives off heat and light and leaves ash?","burning","melting|dissolving|freezing"],
+   ["A frost kills young plants in a garden. Which physical condition affected them?","temperature","light|soil colour|wind direction"],
+   ["A river's water level drops a lot in a hot summer. How could this affect fish?","less water and oxygen, so fewer fish survive","fish grow bigger|more fish survive|nothing changes"],
+   ["Why do farmers in dry areas irrigate their crops?","to give the crops the water they need","to cool the Sun|to add light|to remove soil"],
+   ["Water boils into steam, then the steam condenses back into water. Is this change reversible?","yes","no"]]
+ },
+ 7:{ /* classification and keys; food webs; Earth, Sun and Moon; forces and mass; particle theory; mixtures and separation */
+  Easy:[["What does a dichotomous key help you do?","identify living things by choosing between pairs of features","measure mass|draw food chains|make a map"],
+   ["Animals with a backbone are called…","vertebrates","invertebrates|producers|mammals"],["Animals without a backbone are called…","invertebrates","vertebrates|reptiles|mammals"],
+   ["Which group of animals has feathers?","birds","mammals|reptiles|fish"],["Which group has fur or hair and feeds its young milk?","mammals","birds|reptiles|amphibians"],
+   ["Which group has dry, scaly skin and lays eggs on land?","reptiles","amphibians|fish|birds"],["Which group lives in water and on land and has moist skin?","amphibians","reptiles|fish|mammals"],
+   ["Is a spider an insect?","no, it is an arachnid","yes, it is an insect|no, it is a crustacean|no, it is a mammal"],["How many legs does an insect have?","6",["six"]],
+   ["Salt dissolved in water is called a…","solution","pure substance|element|compound"],["Which method separates sand from water?","filtration","evaporation|a magnet|freezing"],
+   ["Which force pulls objects towards the centre of the Earth?","gravity","friction|air resistance|buoyancy"],
+   ["What is a solar eclipse?","the Moon blocking the Sun's light from part of Earth","Earth blocking light to the Moon|the Sun going out|clouds covering the Sun"],
+   ["How many high tides do most beaches have each day?","about two","one|four|none"]],
+  Medium:[["What is a lunar eclipse?","Earth's shadow falling on the Moon","the Moon blocking the Sun|the Moon going behind the Sun|clouds hiding the Moon"],
+   ["What mainly causes the tides?","the Moon's gravity pulling on the oceans","the wind|the Sun's heat|earthquakes"],
+   ["In a food web, what do the arrows show?","the direction energy and matter flow","which animal is bigger|where animals live|which animals are friends"],
+   ["Which of these is an abiotic (non-living) factor?","temperature","grass|bacteria|kangaroos"],["Which of these is a biotic (living) factor?","the number of predators","rainfall|sunlight|soil type"],
+   ["Mass is the amount of…","matter in an object","force on an object|space an object takes up|speed of an object"],
+   ["Weight is the…","force of gravity on an object","amount of matter in it|size of the object|speed it falls"],
+   ["What is the unit of force?","the newton (N)","the kilogram (kg)|the metre (m)|the litre (L)"],
+   ["When the forces on an object are balanced, the object…","stays still or keeps moving at the same speed","always speeds up|always slows down|always changes direction"],
+   ["Which method separates salt from salty water?","evaporation","filtration|a magnet|sieving"],["Which method separates iron filings from sand?","a magnet","filtration|evaporation|chromatography"],
+   ["Which method separates the coloured inks in a marker?","chromatography","filtration|a magnet|sieving"],
+   ["Is air a pure substance or a mixture?","a mixture","a pure substance"],["Is pure water a pure substance or a mixture?","a pure substance","a mixture"]],
+  Hard:[["Grasshoppers are eaten by frogs and by birds. If grasshoppers die out, what is likely?","frogs and birds have less food and may decrease","frogs and birds increase|only plants decrease|nothing changes"],
+   ["Why are there usually fewer top predators than plant-eaters?","energy is lost at each step of a food chain","predators are lazy|plant-eaters breed less|predators live longer"],
+   ["What happens to most of the energy that isn't passed on along a food chain?","it is lost as heat","it is destroyed|it goes back to the Sun|it turns into soil"],
+   ["Why does the Moon seem to change shape over a month?","we see different amounts of its sunlit half as it orbits Earth","Earth's shadow covers part of it|the Moon changes shape|clouds block part of it"],
+   ["Why isn't there a solar eclipse every month?","the Moon's orbit is tilted compared with Earth's orbit","the Moon is too small|the Sun moves away|eclipses only happen in summer"],
+   ["What are spring tides?","extra high and low tides when the Sun, Moon and Earth line up","tides that only happen in spring|the smallest tides|tides caused by wind"],
+   ["How does an astronaut's mass on the Moon compare with their mass on Earth?","it is the same","it is less|it is more|it is zero"],
+   ["How does an astronaut's weight on the Moon compare with their weight on Earth?","it is less","it is the same|it is more|it is zero"],
+   ["A 50 kg student is on Earth, where gravity is about 10 N per kg. What is their weight?","500 N","50 N|5 N|5000 N"],
+   ["A box is pushed with 300 N forward and friction pushes back with 300 N. What happens to its speed?","it stays the same","it speeds up|it slows down|it goes backwards"],
+   ["What can an unbalanced force do to a moving ball?","speed it up, slow it down or change its direction","nothing|give it more mass|take away its mass"],
+   ["Why does a loaded truck need a bigger force to speed up than a small car?","it has more mass","it has less mass|it has less friction|gravity is weaker on it"],
+   ["When a substance is heated, what happens to its particles?","they move faster","they get bigger|they stop moving|they disappear"],
+   ["Which method separates a mixture of water and alcohol?","distillation","filtration|a magnet|sieving"]],
+  Challenge:[["Key: backbone? yes → feathers? no → fur? yes. What group is the animal in?","mammals","birds|reptiles|insects"],
+   ["Key: backbone? no → eight legs? yes. What group is the animal in?","arachnids","insects|mammals|crustaceans"],
+   ["A platypus has fur, feeds its young milk and lays eggs. Which group is it in?","mammals","reptiles|birds|amphibians"],
+   ["Why is a whale classified as a mammal, not a fish?","it breathes air and feeds its young milk","it lives in the sea|it is very large|it has fins"],
+   ["Rabbits brought to Australia spread very quickly. Why?","they had plenty of food and few predators","they are native|there were many predators|rabbits do not eat plants"],
+   ["How do we know the seasons are not caused by Earth's distance from the Sun?","Earth is closest to the Sun in early January, during winter in the Northern Hemisphere","Earth is always the same distance from the Sun|the Sun is hotter in summer|the Moon controls the seasons"],
+   ["During a solar eclipse, in what order are the three bodies lined up?","Sun, Moon, Earth","Sun, Earth, Moon|Moon, Sun, Earth|Earth, Sun, Moon"],
+   ["During a lunar eclipse, in what order are the three bodies lined up?","Sun, Earth, Moon","Sun, Moon, Earth|Moon, Sun, Earth|Earth, Sun, Moon"],
+   ["A skydiver falls at a steady speed. What is true about the forces?","air resistance equals gravity, so they are balanced","gravity is bigger|air resistance is bigger|there are no forces"],
+   ["A rocket's engines push up with 12 000 N and its weight is 10 000 N. What is the net force?","2000 N upwards","22 000 N upwards|2000 N downwards|0 N"],
+   ["Why does a ball rolling along the ground eventually stop?","friction is an unbalanced force acting against its motion","it runs out of force|gravity pushes it backwards|it loses mass"],
+   ["Why does a metal bar get slightly longer when heated?","its particles vibrate more and move a little further apart","its particles get bigger|it gains particles|its particles stop moving"],
+   ["How could you get drinkable water from sea water?","distillation","filtration|chromatography|a magnet"],
+   ["Muddy, salty water is poured through filter paper. What comes through?","salty water","mud|nothing|pure water"]]
+ },
+ 8:{ /* cells; body and plant systems; plate tectonics; the rock cycle; kinetic and potential energy; elements, compounds and mixtures; chemical change */
+  Easy:[["What is the basic unit of all living things?","the cell","the atom|the organ|the tissue"],
+   ["Which part of a cell controls its activities and holds the DNA?","the nucleus","the cell membrane|the cytoplasm|the vacuole"],
+   ["Which part of a plant cell carries out photosynthesis?","the chloroplast","the nucleus|the mitochondrion|the cell membrane"],
+   ["Which structure do plant cells have but animal cells do not?","a cell wall","a nucleus|a cell membrane|cytoplasm"],["What do we use to see cells?","a microscope","a telescope|a thermometer|a periscope"],
+   ["Which type of rock forms when lava or magma cools?","igneous","sedimentary|metamorphic"],["Which type of rock forms from layers of sediment pressed together?","sedimentary","igneous|metamorphic"],
+   ["Which type of rock forms when heat and pressure change an existing rock?","metamorphic","igneous|sedimentary"],
+   ["What is the energy of a moving object called?","kinetic energy","potential energy|chemical energy|sound energy"],
+   ["What is the chemical symbol for oxygen?","O","Ox|Os|Om"],["What is the chemical symbol for sodium?","Na","So|Sd|S"],["What is the chemical symbol for iron?","Fe","Ir|I|In"],
+   ["What is the chemical formula for water?","H₂O","HO₂|H₂O₂|HO"],["What are the huge moving pieces of Earth's outer layer called?","tectonic plates","fault lines|continents|volcanoes"]],
+  Medium:[["What do mitochondria do?","release energy from food (respiration)","make food from light|control the cell|store water"],
+   ["What does the cell membrane do?","controls what enters and leaves the cell","makes food|makes the plant cell rigid|stores the DNA"],
+   ["Which order goes from smallest to largest?","cell, tissue, organ, organ system","tissue, cell, organ, organ system|organ, tissue, cell, organ system|cell, organ, tissue, organ system"],
+   ["Which body system takes oxygen into the body?","the respiratory system","the digestive system|the skeletal system|the nervous system"],
+   ["Which body system breaks down food?","the digestive system","the circulatory system|the respiratory system|the skeletal system"],
+   ["Which body system pumps blood around the body?","the circulatory system","the respiratory system|the digestive system|the nervous system"],
+   ["Which plant tissue carries water up from the roots?","xylem","phloem|chloroplasts|stomata"],["Which plant tissue carries sugars around the plant?","phloem","xylem|cell walls|root hairs"],
+   ["A book on a high shelf has which type of energy because of its position?","gravitational potential energy","kinetic energy|sound energy|electrical energy"],
+   ["What energy change happens as a ball falls?","gravitational potential energy to kinetic energy","kinetic to potential|chemical to light|sound to kinetic"],
+   ["Is carbon dioxide an element, a compound or a mixture?","a compound","an element|a mixture"],["Is gold an element, a compound or a mixture?","an element","a compound|a mixture"],
+   ["Is salt water an element, a compound or a mixture?","a mixture","an element|a compound"],
+   ["What forms where two ocean plates move apart?","a mid-ocean ridge with new crust","a deep trench|a mountain range|a transform fault"],
+   ["What happens at a convergent plate boundary?","plates move towards each other","plates move apart|plates slide past each other|plates stop moving"]],
+  Hard:[["Which plant cell structure stores water and helps keep the cell firm?","the large central vacuole","the mitochondrion|the nucleus|the ribosome"],
+   ["Why do root hair cells have long, thin extensions?","to increase surface area for absorbing water","to make food|to hold up flowers|to store sugar"],
+   ["Why do human red blood cells have no nucleus?","to leave more room to carry oxygen","to move more slowly|to make food|to fight germs"],
+   ["How do the digestive and circulatory systems work together?","nutrients from digested food are carried around in the blood","blood digests the food|the stomach pumps blood|they do not work together"],
+   ["Gas exchange in the lungs happens in tiny air sacs called…","alveoli","villi|veins|bronchi"],
+   ["What happens at a transform plate boundary?","plates slide past each other, causing earthquakes","plates move apart and make new crust|plates collide and form trenches|plates stop moving"],
+   ["The Himalayas formed where two continental plates…","collided","moved apart|slid past each other|sank"],
+   ["Which is evidence for plate tectonics?","matching fossils and rocks on continents now far apart","all mountains are the same age|oceans are salty|deserts exist"],
+   ["Why are fossils usually found in sedimentary rock?","the rock forms gently from layers that bury remains","it forms from lava|it is melted and remade|it forms under great heat"],
+   ["Limestone changed by heat and pressure becomes…","marble","slate|granite|sandstone"],["Shale changed by heat and pressure becomes…","slate","marble|basalt|pumice"],
+   ["Why does granite, which cooled slowly underground, have large crystals?","slow cooling gives crystals time to grow","fast cooling makes large crystals|pressure squeezes crystals together|water makes them big"],
+   ["A stretched bow has which type of energy?","elastic potential energy","kinetic energy|sound energy|light energy"],
+   ["How many atoms are in one molecule of CO₂?","3",["three"]],["Which formula shows one carbon atom joined to four hydrogen atoms?","CH₄","C₄H|CH₂|C₂H₄"],
+   ["Which of these is a sign of a chemical change?","a gas is given off and a new substance forms","ice melts|sugar dissolves|glass shatters"]],
+  Challenge:[["What energy transformations happen in a petrol car engine?","chemical energy to kinetic, heat and sound energy","kinetic to chemical|electrical to chemical|heat to chemical only"],
+   ["Where on a roller coaster does the car have the most kinetic energy?","at the bottom of the biggest drop","at the top of the first hill|halfway up a hill|it is the same everywhere"],
+   ["Why does a bouncing ball never bounce back to its starting height?","some energy is transformed into heat and sound","energy is destroyed|gravity gets stronger|the ball gains mass"],
+   ["A sparkler burns and gives out heat and light. Is this endothermic or exothermic?","exothermic","endothermic"],
+   ["Photosynthesis takes in energy from light. Is it endothermic or exothermic?","endothermic","exothermic"],
+   ["Which of these is a physical change?","dissolving sugar in water","burning wood|baking a cake|iron rusting"],
+   ["Why is sodium chloride (NaCl) a compound and not a mixture?","sodium and chlorine are chemically joined in a fixed ratio","it can be separated with a magnet|it has only one element|it is a liquid"],
+   ["How many different elements are in glucose, C₆H₁₂O₆?","3",["three"]],["How many atoms in total are in one molecule of glucose, C₆H₁₂O₆?","24",["twenty-four"]],
+   ["Why is the youngest sea-floor rock found at mid-ocean ridges?","new crust forms there as plates move apart","old crust sinks there|rivers drop it there|glaciers make it"],
+   ["Why are there many earthquakes and volcanoes around the edge of the Pacific Ocean?","it is ringed by plate boundaries","it is the deepest ocean|it is the warmest ocean|the Moon pulls on it"],
+   ["During exercise, why do muscles depend on the circulatory system?","it delivers oxygen and glucose and removes carbon dioxide","it digests food inside muscles|it grows new bones|it breathes for the muscles"],
+   ["Why do leaf cells have many chloroplasts but root cells have almost none?","leaves get light for photosynthesis; roots are underground","roots make more food|leaves need no energy|roots are animal cells"],
+   ["Which two organelles are both found in animal cells?","nucleus and mitochondria","cell wall and chloroplast|chloroplast and nucleus|cell wall and mitochondria"],
+   ["A rock is weathered, eroded, deposited, buried and compacted. Which rock type forms?","sedimentary","igneous|metamorphic"]]
+ }
+};
+/* ============ GRADE SETS: each year's maths and science, at four labelled levels ============
+   Matched to the Australian Curriculum v9 (Mathematics, and Science Understanding).
+   Every level stays inside that year's content:
+     Easy      revises the basics the year builds on
+     Medium    the core of the year
+     Hard      the top end of the year
+     Challenge worded or multi-step problems that still only use that year's ideas
+   Year 9 is listed but still being written, so its topics show as under construction.
+   A card is [prompt, answer], [prompt, answer, [other right answers]],
+   or [prompt, answer, "wrong|wrong|wrong"] for a multiple-choice card. */
+const LEVELS=["Easy","Medium","Hard","Challenge"];
+const LEVEL_RANK={Easy:0,Medium:1,Hard:2,Challenge:3};
+const YEAR9_TOPICS=["Index laws and scientific notation","Expanding and factorising","Linear graphs","Quadratic expressions","Trigonometry","Surface area and volume",
+  "Body systems","Atoms and radioactivity","Chemical reactions","Energy and waves","Ecosystems and the carbon cycle"];
 function buildGradeSets(){
-  const add=(name,path,cards)=>{
-    if(!cards.length) return;
-    const ids=cards.map(c=>{ const o=newQuestion(c[0],c[1],"Grade Sets","prebuilt"); S.questions.push(o); return o.id; });
-    S.sets.push({id:uid(),name,subject:"Grade Sets",kind:"prebuilt",path,createdAt:Date.now(),questionIds:ids});
+  const SUBJ="Grade Sets";
+  const make=c=>{
+    const o=newQuestion(c[0],String(c[1]),SUBJ,"prebuilt");
+    if(typeof c[2]==="string" && c[2]){
+      const opts=[String(c[1]),...c[2].split("|")];
+      const sh=seededPick(opts,opts.length,hashStr(c[0]));
+      o.type="mc"; o.opts=sh; o.a=sh.indexOf(String(c[1]));
+    } else if(Array.isArray(c[2]) && c[2].length) o.alt=c[2].map(String);
+    return o;
   };
-  const cap=(list,n)=>{ if(list.length<=n) return list; const step=list.length/n, out=[]; for(let i=0;i<n;i++) out.push(list[Math.floor(i*step)]); return out; };
-  const mix=(arr,seed)=>seededPick(arr,arr.length,seed);
-
-  /* table limits and number ranges per year, easy vs hard */
-  const CFG={
-    1:{tbl:[2,5],   addMax:[10,20],   subMax:[10,20],   frac:false},
-    2:{tbl:[2,5,10],addMax:[20,50],   subMax:[20,40],   frac:false},
-    3:{tbl:[2,3,4,5,10], addMax:[50,100], subMax:[40,80], frac:true},
-    4:{tbl:[2,3,4,5,6,7,8,9,10], addMax:[100,200], subMax:[80,150], frac:true},
-    5:{tbl:[2,3,4,5,6,7,8,9,10,11,12], addMax:[200,500], subMax:[150,300], frac:true},
-    6:{tbl:[2,3,4,5,6,7,8,9,10,11,12,15], addMax:[500,1000], subMax:[300,600], frac:true}
+  const put=(y,topic,levels,cap=24)=>{
+    LEVELS.forEach(lvl=>{
+      const seen=new Set();
+      let cards=(levels[lvl]||[]).filter(c=>c && c[0]!=null && c[1]!=null && !seen.has(c[0]) && seen.add(c[0]));
+      cards=seededPick(cards,cards.length,hashStr(y+"|"+topic+"|"+lvl)).slice(0,cap);
+      if(!cards.length) return;
+      const ids=cards.map(c=>{ const o=make(c); S.questions.push(o); return o.id; });
+      S.sets.push({id:uid(),name:lvl,subject:SUBJ,kind:"prebuilt",path:["Year "+y,topic],createdAt:Date.now(),questionIds:ids});
+    });
   };
 
-  for(let y=1;y<=6;y++){
-    const c=CFG[y];
-    const YR=["Year "+y];
+  /* ---- helpers ---- */
+  const rng=seed=>{ let x=hashStr(String(seed))||1; return (lo,hi)=>{ x^=x<<13; x>>>=0; x^=x>>>17; x^=x<<5; x>>>=0; return lo+(x%(hi-lo+1)); }; };
+  const gen=(n,seed,fn)=>{ const r=rng(seed), out=[]; for(let i=0;i<n*4 && out.length<n;i++){ const c=fn(r,i); if(c && !out.some(o=>o[0]===c[0])) out.push(c); } return out; };
+  const each=(list,fn)=>list.map(fn);
+  const pickOf=(r,arr)=>arr[r(0,arr.length-1)];
+  const N=n=>Math.abs(n)>=1000? n.toLocaleString("en-AU") : String(n);      // number as shown in a question
+  const M=n=>n<0? "−"+N(-n) : N(n);                                          // with a proper minus sign
+  const B=n=>n<0? "("+M(n)+")" : String(n);                                   // negative second number in brackets
+  const D=x=>String(+(+x).toFixed(6));                                       // tidy decimal answer
+  const gcd=(a,b)=>{ a=Math.abs(a); b=Math.abs(b); while(b){ [a,b]=[b,a%b]; } return a; };
+  const lcm=(a,b)=>a/gcd(a,b)*b;
+  const isPrime=n=>{ if(n<2) return false; for(let i=2;i*i<=n;i++) if(n%i===0) return false; return true; };
+  const NAMES=["Mia","Leo","Ava","Noah","Isla","Jack","Zoe","Ethan","Ruby","Liam","Chloe","Oliver","Amelia","Kai","Priya","Sam"];
+  const nm=r=>pickOf(r,NAMES);
+  const hm=(h,m)=>h+":"+String(m).padStart(2,"0");
+  const t12=mins=>{ mins=((mins%1440)+1440)%1440; const h24=Math.floor(mins/60); return hm(h24%12||12, mins%60)+(h24<12?" am":" pm"); };
+  const t24=mins=>{ mins=((mins%1440)+1440)%1440; return String(Math.floor(mins/60)).padStart(2,"0")+":"+String(mins%60).padStart(2,"0"); };
+  const nextH=h=>h%12+1, prevH=h=>(h+10)%12+1;
+  const SUP="⁰¹²³⁴⁵⁶⁷⁸⁹", sup=n=>String(n).split("").map(c=>SUP[+c]).join("");
+  const pw=(v,e)=>e===1? String(v) : v+sup(e);
+  const seq=(a,s,len=3)=>Array.from({length:len},(_,i)=>a+s*i);
+  /* a fraction answer, simplest form first, with the unsimplified and improper forms also accepted */
+  const fr=(n,d)=>{
+    const sg=n*d<0?"-":""; n=Math.abs(n); d=Math.abs(d);
+    const g=gcd(n,d), sn=n/g, sd=d/g, alts=new Set(); let main;
+    if(sd===1){ main=sg+sn; alts.add(sg+n+"/"+d); }
+    else if(sn>sd){ main=`${sg}${Math.floor(sn/sd)} ${sn%sd}/${sd}`; alts.add(sg+sn+"/"+sd); alts.add(sg+n+"/"+d); alts.add(`${sg}${Math.floor(n/d)} ${n%d}/${d}`); }
+    else { main=sg+sn+"/"+sd; alts.add(sg+n+"/"+d); }
+    alts.delete(main); return [main,[...alts]];
+  };
+  const fq=(q,n,d)=>{ const [a,al]=fr(n,d); return [q,a,al]; };
+  /* up to three distinct wrong options for a multiple-choice card */
+  const wr=(right,cands)=>[...new Set(cands.map(String))].filter(c=>c!==String(right)).slice(0,3).join("|");
+  const yn=(q,yes)=>[q, yes?"yes":"no", yes?"no":"yes"];
+  const xs=v=>[`x = ${v}`,`x=${v}`];
+  const lin=(a,v,b)=>{ const t= a===0? "" : a===1? v : a===-1? "−"+v : (a<0?"−":"")+Math.abs(a)+v;
+    if(b===0) return t||"0"; if(!t) return M(b); return t+(b<0?" − ":" + ")+Math.abs(b); };
+  const DAYS=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+  const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const loop=(a,b,fn,step=1)=>{ const o=[]; for(let i=a;i<=b;i+=step){ const c=fn(i); if(c) o.push(c); } return o; };
 
-    /* ---- multiplication ---- */
-    ["Easy","Hard"].forEach((lvl,li)=>{
-      const hi = li===0 ? Math.min(...c.tbl.slice(0, Math.ceil(c.tbl.length/2))) : Math.max(...c.tbl);
-      const tbls = li===0 ? c.tbl.slice(0, Math.ceil(c.tbl.length/2)) : c.tbl;
-      const top = li===0 ? 10 : 12;
-      const out=[];
-      tbls.forEach(t=>{ for(let m=1;m<=top;m++) out.push([`${t} × ${m}`, String(t*m)]); });
-      if(li===1){ tbls.forEach(t=>{ for(let m=2;m<=top;m+=3) out.push([`What is ${t} lots of ${m}?`, String(t*m)]); }); }
-      add(lvl, [...YR,"Multiplication"], cap(mix(out, y*31+li), 44));
-    });
+  /* =========================== YEAR 1 =========================== */
+  put(1,"Counting to 120",{
+    Easy: [...loop(2,19,n=>[`What number comes after ${n}?`,n+1]), ...loop(2,19,n=>[`What number comes before ${n}?`,n-1])],
+    Medium: gen(24,"1cm",r=>{ const n=r(20,119), k=r(0,2); return k===0? [`What is 1 more than ${n}?`,n+1] : k===1? [`What number comes after ${n}?`,n+1] : [`What number comes before ${n}?`,n-1]; }),
+    Hard: gen(24,"1ch",r=>{ const n=r(21,99), k=r(0,3); if(n%10===0) return null;
+      return k===0? [`What digit is in the tens place of ${n}?`,Math.floor(n/10)] : k===1? [`What digit is in the ones place of ${n}?`,n%10]
+           : k===2? [`What is 10 more than ${n}?`,n+10] : [`What is 10 less than ${n}?`,n-10]; }),
+    Challenge: gen(20,"1cc",r=>{ const k=r(0,4);
+      if(k===0){ const a=r(1,9), b=r(1,9); if(a===b) return null; const x=a*10+b, y=b*10+a; return [`Which is bigger, ${x} or ${y}?`, Math.max(x,y), String(Math.min(x,y))]; }
+      if(k===1){ const t=r(1,8), o=r(10,19); return [`${t} tens and ${o} ones make what number?`, t*10+o]; }
+      if(k===2){ const n=r(95,110); return [`What is 10 more than ${n}?`, n+10]; }
+      if(k===3){ const n=r(99,119); return [`What number comes after ${n}?`, n+1]; }
+      const n=r(14,60); return [`Count back by ones: ${n}, ${n-1}, ${n-2}, ?`, n-3]; })
+  });
+  const by=s=>s===2?"twos":s===5?"fives":"tens";
+  put(1,"Skip counting",{
+    Easy: [...each([0,10,20,30,40,50,60,70,80],a=>[`Count by tens: ${seq(a,10).join(", ")}, ?`, a+30]), ...each([0,2,4,6,8,10,12],a=>[`Count by twos: ${seq(a,2).join(", ")}, ?`, a+6])],
+    Medium: [...each([0,5,10,15,20,25,30,35,40,45,50,55,60],a=>[`Count by fives: ${seq(a,5).join(", ")}, ?`, a+15]), ...loop(14,34,a=>[`Count by twos: ${seq(a,2).join(", ")}, ?`, a+6],2)],
+    Hard: gen(24,"1sh",r=>{ const s=pickOf(r,[2,5,10]); const a= s===2? r(1,40)*2-1 : s===5? r(1,15)*5+r(1,4) : r(1,8)*10+r(1,9);
+      if(a+s*3>120) return null; return [`Count by ${by(s)}: ${seq(a,s).join(", ")}, ?`, a+s*3]; }),
+    Challenge: gen(24,"1sc",r=>{ const s=pickOf(r,[2,5,10]);
+      if(r(0,1)){ const a=r(s*3,100); return [`Count back by ${by(s)}: ${seq(a,-s).join(", ")}, ?`, a-s*3]; }
+      const a=r(1,90); if(a+s*3>120) return null; const q=seq(a,s,4); return [`What is the missing number? ${q[0]}, ?, ${q[2]}, ${q[3]}`, q[1]]; })
+  });
+  put(1,"Addition",{
+    Easy: loop(1,9,a=>loop(1,10-a,b=>[`${a} + ${b}`,a+b])).flat(),
+    Medium: loop(10,18,a=>loop(1,9-(a%10),b=>[`${a} + ${b}`,a+b])).flat(),
+    Hard: loop(2,9,a=>loop(2,9,b=>a+b>=11?[`${a} + ${b}`,a+b]:null)).flat(),
+    Challenge: gen(24,"1ac",r=>{ const k=r(0,2), s=r(11,20), b=r(2,9), a=s-b;
+      if(k===0) return [`? + ${b} = ${s}`, a]; if(k===1) return [`${a} + ? = ${s}`, b];
+      return [`${nm(r)} has ${a} marbles and finds ${b} more. How many marbles now?`, s]; })
+  });
+  put(1,"Subtraction",{
+    Easy: loop(3,10,a=>loop(1,a-1,b=>[`${a} − ${b}`,a-b])).flat(),
+    Medium: loop(11,19,a=>loop(1,a%10,b=>[`${a} − ${b}`,a-b])).flat(),
+    Hard: loop(11,18,a=>loop((a%10)+1,9,b=>[`${a} − ${b}`,a-b])).flat(),
+    Challenge: gen(24,"1sc2",r=>{ const k=r(0,3), a=r(11,20), b=r(2,9), c=a-b;
+      if(k===0) return [`${a} − ? = ${c}`, b]; if(k===1) return [`? − ${b} = ${c}`, a];
+      if(k===2) return [`There were ${a} birds on a fence. ${b} flew away. How many are left?`, c];
+      const n1=nm(r), n2=nm(r); if(n1===n2) return null; return [`${n1} has ${a} stickers and ${n2} has ${c}. How many more does ${n1} have?`, b]; })
+  });
+  put(1,"Sharing and grouping",{
+    Easy: [...loop(1,10,k=>[`Share ${2*k} apples equally between 2 friends. How many does each friend get?`,k]), ...loop(3,7,k=>[`${2*k} pencils are shared equally into 2 cups. How many go in each cup?`,k])],
+    Medium: [[3,6],[4,5],[5,4]].map(([g,mx])=>loop(1,mx,k=>[`Share ${g*k} cards equally between ${g} children. How many does each child get?`,k])).flat(),
+    Hard: [...loop(4,20,t=>[`How many groups of 2 can you make from ${t}?`,t/2],2), ...each([5,10,15,20],t=>[`How many groups of 5 can you make from ${t}?`,t/5]), ...each([10,20],t=>[`How many groups of 10 can you make from ${t}?`,t/10])],
+    Challenge: gen(20,"1gc",r=>{ const g=r(2,5), k=r(2,5); if(g*k>20) return null; return r(0,1)? [`${k} bags each have ${g} lollies. How many lollies altogether?`, g*k] : [`${Array(k).fill(g).join(" + ")} = ?`, g*k]; })
+  });
+  put(1,"Days, months and coins",{
+    Easy: [...DAYS.map((d,i)=>[`What day comes after ${d}?`, DAYS[(i+1)%7]]), ...DAYS.map((d,i)=>[`What day comes before ${d}?`, DAYS[(i+6)%7]]), ["How many days are in a week?",7,["seven"]]],
+    Medium: [...MONTHS.map((m,i)=>[`What month comes after ${m}?`, MONTHS[(i+1)%12]]), ...MONTHS.map((m,i)=>[`What month comes before ${m}?`, MONTHS[(i+11)%12]]), ["How many months are in a year?",12,["twelve"]]],
+    Hard: (()=>{ const C=["5c","10c","20c","50c","$1","$2"], o=[]; for(let i=0;i<C.length;i++) for(let j=i+1;j<C.length;j++) o.push([`Which coin is worth more: ${C[i]} or ${C[j]}?`, C[j], C[i]]); return o; })(),
+    Challenge: [...gen(10,"1tc",r=>{ const i=r(0,6), n=r(2,4); return [`Today is ${DAYS[i]}. What day will it be in ${n} days?`, DAYS[(i+n)%7]]; }),
+      ...gen(8,"1tc2",r=>{ const i=r(0,11), n=r(2,4); return [`It is ${MONTHS[i]}. What month will it be in ${n} months?`, MONTHS[(i+n)%12]]; }),
+      ["Which is longer: a day or a week?","a week","a day"],["Which is longer: a week or a month?","a month","a week"],
+      ["Which is longer: a month or a year?","a year","a month"],["Which is shorter: an hour or a day?","an hour","a day"]]
+  });
 
-    /* ---- division ---- */
-    ["Easy","Hard"].forEach((lvl,li)=>{
-      const tbls = li===0 ? c.tbl.slice(0, Math.ceil(c.tbl.length/2)) : c.tbl;
-      const top = li===0 ? 10 : 12;
-      const out=[];
-      tbls.forEach(t=>{ for(let m=1;m<=top;m++) out.push([`${t*m} ÷ ${t}`, String(m)]); });
-      if(li===1){ tbls.forEach(t=>{ for(let m=2;m<=top;m+=3) out.push([`Share ${t*m} equally between ${t}. How many each?`, String(m)]); }); }
-      add(lvl, [...YR,"Division"], cap(mix(out, y*31+10+li), 44));
-    });
+  /* =========================== YEAR 2 =========================== */
+  put(2,"Place value to 1000",{
+    Easy: gen(24,"2pe",r=>{ const n=r(21,99), k=r(0,2); if(n%10===0) return null;
+      return k===0? [`What digit is in the tens place of ${n}?`, Math.floor(n/10)] : k===1? [`${Math.floor(n/10)} tens and ${n%10} ones make what number?`, n] : [`What is 10 more than ${n}?`, n+10]; }),
+    Medium: gen(24,"2pm",r=>{ const n=r(101,899), h=Math.floor(n/100), t=Math.floor(n/10)%10, o=n%10, k=r(0,2);
+      return k===0? [`What digit is in the hundreds place of ${n}?`, h] : k===1? [`${h} hundreds, ${t} tens and ${o} ones make what number?`, n] : [`What is 100 more than ${n}?`, n+100]; }),
+    Hard: gen(24,"2ph",r=>{ const k=r(0,3);
+      if(k===0){ const n=r(1,9)*100+r(0,9); return [`What is 10 less than ${n}?`, n-10]; }
+      if(k===1){ const n=r(1,9)*100+99; return [`What number comes after ${n}?`, n+1]; }
+      if(k===2){ const h=r(1,9), b=r(0,9), c=r(0,9); if(b===c) return null; const x=h*100+b*10+c, y=h*100+c*10+b; return [`Which is bigger, ${x} or ${y}?`, Math.max(x,y), String(Math.min(x,y))]; }
+      const n=r(150,999); return [`What is 100 less than ${n}?`, n-100]; }),
+    Challenge: gen(20,"2pc",r=>{ const k=r(0,2);
+      if(k===0){ const h=r(1,8), t=r(10,19); return [`What number is ${h} hundreds and ${t} tens?`, h*100+t*10]; }
+      if(k===1){ const n=r(11,99)*10; return [`How many tens make ${n}?`, n/10]; }
+      const n=r(2,9)*100; return [`What is 1 less than ${n}?`, n-1]; })
+  });
+  put(2,"Addition",{
+    Easy: loop(3,9,a=>loop(3,9,b=>[`${a} + ${b}`,a+b])).flat(),
+    Medium: gen(24,"2am",r=>{ const a=r(11,89), b=r(2,9); return [`${a} + ${b}`, a+b]; }),
+    Hard: gen(24,"2ah",r=>{ const a=r(11,79), b=r(11,99-a); return [`${a} + ${b}`, a+b]; }),
+    Challenge: gen(24,"2ac",r=>{ const k=r(0,2), a=r(12,69), b=r(12,69), s=a+b;
+      if(k===0) return [`? + ${b} = ${s}`, a]; if(k===1) return [`${a} + ? = ${s}`, b];
+      return [`${nm(r)} read ${a} pages on Monday and ${b} pages on Tuesday. How many pages altogether?`, s]; })
+  });
+  put(2,"Subtraction",{
+    Easy: loop(11,18,a=>loop(2,9,b=>[`${a} − ${b}`,a-b])).flat(),
+    Medium: gen(24,"2sm",r=>{ const a=r(21,99), b=r(2,9); return [`${a} − ${b}`, a-b]; }),
+    Hard: gen(24,"2sh",r=>{ const a=r(30,99), b=r(11,a-5); return [`${a} − ${b}`, a-b]; }),
+    Challenge: gen(24,"2sc",r=>{ const k=r(0,3), a=r(30,99), b=r(11,a-3), c=a-b;
+      if(k===0) return [`${a} − ? = ${c}`, b]; if(k===1) return [`? − ${b} = ${c}`, a];
+      if(k===2) return [`There are ${a} children in the hall. ${b} go outside. How many are still in the hall?`, c];
+      return [`How many more is ${a} than ${b}?`, c]; })
+  });
+  put(2,"Multiplication and division",{
+    Easy: [...loop(1,10,m=>[`2 × ${m}`,2*m]), ...each([11,12,13,14,15],n=>[`Double ${n}`,2*n])],
+    Medium: [...loop(1,10,m=>[`${2*m} ÷ 2`,m]), ...each([12,14,16,18,20,22,24],n=>[`Half of ${n}`,n/2])],
+    Hard: [...loop(2,5,a=>loop(2,5,c=>[`An array has ${a} rows of ${c}. How many altogether?`, a*c])).flat(), ...loop(1,10,m=>[`5 × ${m}`,5*m]), ...loop(1,10,m=>[`10 × ${m}`,10*m])],
+    Challenge: gen(20,"2mc",r=>{ const g=pickOf(r,[2,5,10]), k=r(2,10), t=g*k, j=r(0,2);
+      if(j===0) return [`${k} bags each hold ${g} apples. How many apples altogether?`, t];
+      if(j===1) return [`${t} stickers are shared equally between ${g} friends. How many does each friend get?`, k];
+      return [`How many groups of ${g} are in ${t}?`, k]; })
+  });
+  const QTR=["quarter","one quarter","1/4","¼"], HLF=["half","one half","1/2","½"], EIG=["eighth","one eighth","1/8","⅛"];
+  put(2,"Halves, quarters and eighths",{
+    Easy: [["How many halves make a whole?",2,["two"]],["How many quarters make a whole?",4,["four"]],["How many eighths make a whole?",8,["eight"]],
+      ...loop(2,20,n=>[`What is half of ${n}?`,n/2],2)],
+    Medium: [...loop(4,40,n=>[`What is a quarter of ${n}?`,n/4],4),
+      ["What is half of a half?","a quarter",QTR],["A cake is cut into 4 equal pieces. What is each piece called?","a quarter",[...QTR,"quarters"]],
+      ["A sandwich is cut into 2 equal pieces. What is each piece called?","a half",[...HLF,"halves"]]],
+    Hard: [...loop(8,80,n=>[`What is an eighth of ${n}?`,n/8],8),
+      ["How many quarters make a half?",2,["two"]],["How many eighths make a quarter?",2,["two"]],["How many eighths make a half?",4,["four"]],
+      ["What is half of a quarter?","an eighth",EIG]],
+    Challenge: [...loop(4,40,n=>[`What is three quarters of ${n}?`,3*n/4],4),
+      ["Which is bigger: a half or a quarter?","a half","a quarter"],["Which is smaller: a quarter or an eighth?","an eighth","a quarter"],
+      ["A pizza has 8 equal slices. You eat 4 of them. What fraction did you eat?","a half",[...HLF,"4/8","four eighths"]],
+      ["How many quarters are in 2 wholes?",8,["eight"]]]
+  });
+  put(2,"Time",{
+    Easy: [...loop(1,12,h=>[`Write ${h} o'clock in digital time.`, hm(h,0)]), ...each([2,4,7,9,11],h=>[`Write half past ${h} in digital time.`, hm(h,30)])],
+    Medium: [...each([1,3,4,5,6,8,10,12],h=>[`Write quarter past ${h} in digital time.`, hm(h,15)]), ...each([2,3,5,6,7,9,11,12],h=>[`Write quarter to ${h} in digital time.`, hm(prevH(h),45)])],
+    Hard: [["How many minutes are in an hour?",60],["How many minutes are in half an hour?",30],["How many minutes are in a quarter of an hour?",15],
+      ["How many hours are in a day?",24],["How many days are in a week?",7],
+      ...each([1,3,5,8,10],h=>[`What time is 1 hour after ${hm(h,30)}?`, hm(nextH(h),30)]),
+      ...each([2,4,6,9],h=>[`What time is half an hour after ${hm(h,0)}?`, hm(h,30)]),
+      ...each([[2,5],[7,11],[1,4],[3,9]],([a,b])=>[`How many hours is it from ${a} o'clock to ${b} o'clock?`, b-a])],
+    Challenge: [...each([1,4,6,9,11],h=>[`What time is 30 minutes after ${hm(h,45)}?`, hm(nextH(h),15)]),
+      ...each([2,5,8,10],h=>[`What time is a quarter of an hour after ${hm(h,30)}?`, hm(h,45)]),
+      ...each([3,7,12],h=>[`What time is half an hour before ${hm(h,15)}?`, hm(prevH(h),45)]),
+      ["How many days are in 3 weeks?",21,["twenty-one"]],["How many days are in a fortnight?",14,["fourteen"]],
+      ["Which month has the fewest days?","February","January|June|December"]]
+  });
 
-    /* ---- addition ---- */
-    ["Easy","Hard"].forEach((lvl,li)=>{
-      const M=c.addMax[li], out=[];
-      const step = M>200 ? 7 : M>60 ? 3 : 1;
-      for(let a=1;a<=M;a+=step) for(let b=a;b<=M;b+=step){ if(a+b<=M) out.push([`${a} + ${b}`, String(a+b)]); }
-      if(li===1){ for(let a=step;a<M;a+=step*5) out.push([`${a} + ? = ${M}`, String(M-a)]); }
-      add(lvl, [...YR,"Addition"], cap(mix(out, y*31+20+li), 44));
-    });
+  /* =========================== YEAR 3 =========================== */
+  const PLACE=["ones","tens","hundreds","thousands","ten thousands"];
+  put(3,"Place value",{
+    Easy: gen(24,"3pe",r=>{ const n=r(1000,9999), p=r(1,3); return [`What digit is in the ${PLACE[p]} place of ${N(n)}?`, Math.floor(n/10**p)%10]; }),
+    Medium: gen(24,"3pm",r=>{ const n=r(1000,9999), ds=String(n), p=r(0,3), d=+ds[3-p]; if(d===0 || ds.split(String(d)).length>2) return null;
+      return [`What is the value of the ${d} in ${N(n)}?`, d*10**p]; }),
+    Hard: gen(24,"3ph",r=>{ const n=r(10000,99999), k=r(0,3);
+      if(k===0) return [`What digit is in the thousands place of ${N(n)}?`, Math.floor(n/1000)%10];
+      if(k===1) return [`What digit is in the ten thousands place of ${N(n)}?`, Math.floor(n/10000)];
+      if(k===2) return [`What is 1,000 more than ${N(n)}?`, n+1000];
+      return [`What is 100 less than ${N(n)}?`, n-100]; }),
+    Challenge: gen(20,"3pc",r=>{ const k=r(0,2);
+      if(k===0){ const th=r(1,8), h=r(10,19), o=r(1,9); return [`What number is ${th} thousands, ${h} hundreds and ${o} ones?`, th*1000+h*100+o]; }
+      if(k===1){ const d=[r(1,9),r(0,9),r(0,9),r(0,9),r(0,9)], i=r(1,3); if(d[i]===d[i+1]) return null; const e=d.slice(); [e[i],e[i+1]]=[e[i+1],e[i]];
+        const a=+d.join(""), b=+e.join(""); return [`Which is bigger, ${N(a)} or ${N(b)}?`, N(Math.max(a,b)), N(Math.min(a,b))]; }
+      const n=pickOf(r,[1000,2000,5000,10000,20000,30000,40000,60000]); return [`What is 10 less than ${N(n)}?`, n-10]; })
+  });
+  put(3,"Adding and subtracting",{
+    Easy: gen(24,"3ae",r=>{ const a=r(15,89), b=r(15,89); if(r(0,1)) return [`${a} + ${b}`, a+b]; return a>b+5? [`${a} − ${b}`, a-b] : null; }),
+    Medium: gen(24,"3am",r=>{ const a=r(120,899), b=r(15,99); return r(0,1)? [`${a} + ${b}`, a+b] : [`${a} − ${b}`, a-b]; }),
+    Hard: gen(24,"3ah",r=>{ const a=r(150,899), b=r(105,899); if(r(0,1)) return [`${a} + ${b}`, a+b]; return a>b+20? [`${a} − ${b}`, a-b] : null; }),
+    Challenge: gen(24,"3ac",r=>{ const k=r(0,3), a=r(120,600), b=r(105,399), s=a+b;
+      if(k===0) return [`? + ${b} = ${s}`, a]; if(k===1) return [`? − ${b} = ${a}`, s]; if(k===2) return [`${s} − ? = ${a}`, b];
+      return [`A school has ${s} students. ${b} are away on camp. How many are at school?`, a]; })
+  });
+  put(3,"Times tables",{
+    Easy: [2,5,10].map(t=>loop(1,10,m=>[`${t} × ${m}`,t*m])).flat(),
+    Medium: [3,4].map(t=>[...loop(1,10,m=>[`${t} × ${m}`,t*m]), ...loop(5,10,m=>[`${m} × ${t}`,t*m])]).flat(),
+    Hard: [2,3,4,5,10].map(t=>loop(2,10,m=>[`${t*m} ÷ ${t}`,m])).flat(),
+    Challenge: gen(24,"3tc",r=>{ const t=pickOf(r,[2,3,4,5]), k=r(0,3), m=r(3,10);
+      if(k===0){ const a=r(11,25); return [`${a} × ${t}`, a*t]; }
+      if(k===1) return [`${m} boxes each hold ${t} pencils. How many pencils altogether?`, m*t];
+      if(k===2) return [`${t} × ? = ${t*m}`, m];
+      return [`${t*m} cards are shared equally between ${t} friends. How many does each friend get?`, m]; })
+  });
+  const FN={2:"halves",3:"thirds",4:"quarters",5:"fifths",10:"tenths"};
+  put(3,"Fractions",{
+    Easy: [...each([2,3,4,5,10],d=>[`How many ${FN[d]} make a whole?`, d]), ...loop(4,18,n=>[`What is 1/2 of ${n}?`, n/2],2)],
+    Medium: gen(24,"3fm",r=>{ const d=pickOf(r,[3,4,5,10]), k=r(2,10); return [`What is 1/${d} of ${d*k}?`, k]; }),
+    Hard: [...[3,4,5,10].map(d=>loop(1,d-1,a=>fq(`${a}/${d} + ? = 1`, d-a, d), d===10?3:1)).flat(),
+      ...each([4,5,10],d=>fq(`1/${d} + 1/${d} + 1/${d} = ?`,3,d)),
+      ["Which is bigger, 1/3 or 1/5?","1/3","1/5"],["Which is bigger, 1/10 or 1/4?","1/4","1/10"],["Which is smaller, 1/2 or 1/3?","1/3","1/2"]],
+    Challenge: gen(20,"3fc",r=>{ const d=pickOf(r,[3,4,5,10]), a=r(2,d-1), k=r(2,10); if(gcd(a,d)>1) return null; return [`What is ${a}/${d} of ${d*k}?`, a*k]; })
+  });
+  put(3,"Time and money",{
+    Easy: [["How many minutes are in an hour?",60],["How many seconds are in a minute?",60],["How many hours are in a day?",24],["How many days are in a week?",7],
+      ["How many months are in a year?",12],["How many days are in a year (not a leap year)?",365],["How many cents are in a dollar?",100],
+      ["How many minutes are in half an hour?",30],["How many minutes are in a quarter of an hour?",15],["How many 50c coins make $1?",2],
+      ["How many 20c coins make $1?",5],["How many 10c coins make $1?",10],["How many 5c coins make 50c?",10]],
+    Medium: gen(24,"3tm",r=>{ const k=r(0,4);
+      if(k===0){ const h=r(2,5); return [`How many minutes are in ${h} hours?`, h*60]; }
+      if(k===1){ const m=r(2,5); return [`How many seconds are in ${m} minutes?`, m*60]; }
+      if(k===2){ const d=r(2,9); return [`How many cents are in $${d}?`, d*100]; }
+      if(k===3){ const c=r(11,95)*10; return [`Write ${c} cents as dollars and cents.`, "$"+(c/100).toFixed(2), [(c/100).toFixed(2)]]; }
+      const d=r(2,4); return [`How many hours are in ${d} days?`, d*24]; }),
+    Hard: gen(24,"3th",r=>{ const k=r(0,2), h=r(1,11);
+      if(k===0){ const m=r(1,40), add=r(5,19); return [`What time is ${add} minutes after ${hm(h,m)}?`, hm(h,m+add)]; }
+      if(k===1){ const a=r(1,30), b=r(a+5,59); return [`How many minutes is it from ${hm(h,a)} to ${hm(h,b)}?`, b-a]; }
+      const m=r(2,29); return [`Write ${m} minutes to ${h+1} in digital time.`, hm(h,60-m)]; }),
+    Challenge: gen(20,"3tc2",r=>{ const k=r(0,2);
+      if(k===0){ const p=r(11,95)*5, ch=500-p; return [`You buy a drink for $${(p/100).toFixed(2)} and pay with a $5 note. How much change do you get?`, "$"+(ch/100).toFixed(2), [(ch/100).toFixed(2)]]; }
+      if(k===1){ const n=r(3,6), c=pickOf(r,[15,20,25,35,45,50]); return [`${n} pencils cost ${c}c each. How many cents is that altogether?`, n*c]; }
+      const h=r(1,10), m=pickOf(r,[30,35,40,45,50]), add=pickOf(r,[25,30,35,40,45]); return [`What time is ${add} minutes after ${hm(h,m)}?`, hm(h+Math.floor((m+add)/60),(m+add)%60)]; })
+  });
+  put(3,"Measurement and angles",{
+    Easy: [["How many centimetres are in a metre?",100],["How many millimetres are in a centimetre?",10],["How many grams are in a kilogram?",1000],
+      ["How many millilitres are in a litre?",1000],["How many metres are in a kilometre?",1000],
+      ["Which unit is best for measuring the length of a pencil?","centimetres","kilometres|litres|kilograms"],
+      ["Which unit is best for the distance between two towns?","kilometres","centimetres|millilitres|grams"],
+      ["Which unit is best for the mass of a bag of potatoes?","kilograms","grams|metres|litres"],
+      ["Which unit is best for the mass of a paperclip?","grams","kilograms|metres|litres"],
+      ["Which unit is best for the water in a bath?","litres","millilitres|metres|grams"],
+      ["Which unit is best for a spoonful of medicine?","millilitres","litres|kilograms|metres"],
+      ["Which unit is best for the length of a football field?","metres","millimetres|kilograms|litres"],
+      ["Which instrument measures mass?","scales","ruler|thermometer|clock"],["Which instrument measures length?","ruler","scales|measuring jug|thermometer"]],
+    Medium: gen(24,"3mm",r=>{ const k=r(0,3), v=r(2,9);
+      return k===0? [`How many centimetres are in ${v} metres?`, v*100] : k===1? [`How many grams are in ${v} kilograms?`, v*1000]
+           : k===2? [`How many millilitres are in ${v} litres?`, v*1000] : [`How many metres are in ${v} kilometres?`, v*1000]; }),
+    Hard: [["How many centimetres are in half a metre?",50],["How many grams are in half a kilogram?",500],["How many millilitres are in half a litre?",500],
+      ["How many millilitres are in a quarter of a litre?",250],["How many metres are in half a kilometre?",500],
+      ...gen(12,"3mh",r=>{ const k=r(0,2);
+        if(k===0){ const m=r(1,4), c=r(5,95); return [`${m} m ${c} cm is how many centimetres?`, m*100+c]; }
+        if(k===1){ const g=r(1,4), x=r(1,9)*100+r(0,1)*50; return [`${g} kg ${x} g is how many grams?`, g*1000+x]; }
+        const l=r(1,4), x=r(1,9)*100; return [`${l} L ${x} mL is how many millilitres?`, l*1000+x]; })],
+    Challenge: [["How many right angles make a full turn?",4,["four"]],["How many right angles make a half turn?",2,["two"]],
+      ["How many right angles make a three-quarter turn?",3,["three"]],["How many right angles does a rectangle have?",4,["four"]],
+      ["A quarter turn makes a…","right angle","straight line|full turn|half turn"],
+      ["Is the corner of a book a right angle, smaller than one, or bigger than one?","a right angle","smaller than a right angle|bigger than a right angle"],
+      ["A pizza is cut into 8 equal slices. Is the angle at the tip of a slice smaller or bigger than a right angle?","smaller","bigger"],
+      ...gen(8,"3mc",r=>{ if(r(0,1)){ const m=r(2,5), c=r(2,9)*10+5; return [`A ribbon is ${m} m long. You cut off ${c} cm. How many centimetres are left?`, m*100-c]; }
+        const l=r(2,5), x=r(1,9)*100+50; return [`A jug holds ${l} L of water. You pour out ${x} mL. How many millilitres are left?`, l*1000-x]; })]
+  });
 
-    /* ---- subtraction ---- */
-    ["Easy","Hard"].forEach((lvl,li)=>{
-      const M=c.subMax[li], out=[];
-      const step = M>150 ? 5 : M>50 ? 3 : 1;
-      for(let a=2;a<=M;a+=step) for(let b=1;b<a;b+=step) out.push([`${a} − ${b}`, String(a-b)]);
-      if(li===1){ for(let a=step*3;a<M;a+=step*5) out.push([`${M} − ? = ${M-a}`, String(a)]); }
-      add(lvl, [...YR,"Subtraction"], cap(mix(out, y*31+30+li), 44));
-    });
+  /* =========================== YEAR 4 =========================== */
+  put(4,"Times tables",{
+    Easy: gen(24,"4te",r=>{ const t=pickOf(r,[2,3,4,5,10]), m=r(2,10); return [`${t} × ${m}`, t*m]; }),
+    Medium: [6,7,8,9].map(t=>loop(2,10,m=>[`${t} × ${m}`,t*m])).flat(),
+    Hard: loop(2,10,t=>loop(2,10,m=>[`${t*m} ÷ ${t}`,m])).flat(),
+    Challenge: gen(24,"4tc",r=>{ const a=r(2,9), b=r(2,9), k=r(0,4);
+      if(k===0) return [`${a} × ${b*10}`, a*b*10]; if(k===1) return [`${a} × ${b*100}`, a*b*100];
+      if(k===2) return [`${a*b*10} ÷ 10`, a*b]; if(k===3) return [`${a*b*10} ÷ ${a}`, b*10];
+      return [`${N(a*b*100)} ÷ 100`, a*b]; })
+  });
+  put(4,"Adding and subtracting",{
+    Easy: gen(24,"4ae",r=>{ const a=r(120,899), b=r(105,899); if(r(0,1)) return [`${a} + ${b}`, a+b]; return a>b+10? [`${a} − ${b}`, a-b] : null; }),
+    Medium: gen(24,"4am",r=>{ const a=r(1200,8999), b=r(150,999); return [`${N(a)} + ${b}`, a+b]; }),
+    Hard: gen(24,"4ah",r=>{ const a=r(3000,9999), b=r(1050,a-200); return [`${N(a)} − ${N(b)}`, a-b]; }),
+    Challenge: gen(24,"4ac",r=>{ const k=r(0,3), a=r(1100,4999), b=r(1050,4999), s=a+b;
+      if(k===0) return [`? + ${N(b)} = ${N(s)}`, a]; if(k===1) return [`${N(s)} − ? = ${N(a)}`, b];
+      if(k===2) return [`A plane flew ${N(a)} km on Monday and ${N(b)} km on Tuesday. How far did it fly altogether?`, s];
+      return [`A shop had ${N(s)} stickers and sold ${N(b)}. How many are left?`, a]; })
+  });
+  put(4,"Fractions and decimals",{
+    Easy: loop(1,9,a=>[[`Write ${a}/10 as a decimal.`, "0."+a], fq(`Write 0.${a} as a fraction.`, a, 10)]).flat(),
+    Medium: gen(24,"4fm",r=>{ const a=r(1,99), s=(a/100).toFixed(2), k=r(0,2); if(a%10===0) return null;
+      if(k===0) return [`Write ${a}/100 as a decimal.`, s]; if(k===1) return fq(`Write ${s} as a fraction.`, a, 100);
+      return [`How many hundredths are in ${s}?`, a]; }),
+    Hard: gen(24,"4fh",r=>{ const b=pickOf(r,[2,3,4,5]), a=r(1,b-1), k=r(2,5); if(b*k>20||gcd(a,b)>1) return null; return [`${a}/${b} = ?/${b*k}`, a*k]; }),
+    Challenge: [["Count by quarters: 1/4, 2/4, 3/4, ?","1",["4/4","one"]],["Count by halves: 1/2, 1, 1 1/2, ?","2",["two","4/2"]],
+      ["Count by halves: 2, 2 1/2, 3, ?","3 1/2",["7/2","3.5"]],["Count by quarters: 1 1/4, 1 2/4, 1 3/4, ?","2",["8/4","two"]],
+      ["Count by thirds: 1/3, 2/3, 1, ?","1 1/3",["4/3"]],["Count by tenths: 0.7, 0.8, 0.9, ?","1",["1.0","one"]],["Count by tenths: 1.6, 1.7, 1.8, ?","1.9"],
+      ["Which is bigger, 0.7 or 0.65?","0.7","0.65"],["Which is bigger, 0.3 or 0.29?","0.3","0.29"],["Which is smaller, 0.5 or 0.45?","0.45","0.5"],
+      ["Which is bigger, 0.08 or 0.1?","0.1","0.08"],["Write 1/2 as a decimal.","0.5"],["Write 1/4 as a decimal.","0.25"],["Write 3/4 as a decimal.","0.75"],
+      ["Which decimal is between 0.3 and 0.4?","0.35","0.45|0.25|0.04"]]
+  });
+  put(4,"Odd, even and rounding",{
+    Easy: gen(16,"4oe",r=>{ const n=r(11,999); return [`Is ${n} odd or even?`, n%2?"odd":"even", n%2?"even":"odd"]; }),
+    Medium: gen(24,"4om",r=>{ const n=r(101,9999);
+      if(r(0,1)) return n%10===5||n%10===0? null : [`Round ${N(n)} to the nearest 10.`, Math.round(n/10)*10];
+      return n%100===50||n%100===0? null : [`Round ${N(n)} to the nearest 100.`, Math.round(n/100)*100]; }),
+    Hard: [["Is odd + odd always odd or even?","even","odd"],["Is even + even always odd or even?","even","odd"],["Is odd + even always odd or even?","odd","even"],
+      ["Is odd × odd always odd or even?","odd","even"],["Is even × odd always odd or even?","even","odd"],["Is even × even always odd or even?","even","odd"],
+      ...gen(12,"4oh",r=>{ const n=r(1001,9999); return n%1000===500||n%1000===0? null : [`Round ${N(n)} to the nearest 1,000.`, Math.round(n/1000)*1000]; })],
+    Challenge: gen(20,"4oc",r=>{ const k=r(0,2);
+      if(k===0){ const a=r(110,890), b=r(110,890); if(a%100===50||b%100===50) return null; return [`Estimate ${a} + ${b} by rounding each number to the nearest hundred.`, Math.round(a/100)*100+Math.round(b/100)*100]; }
+      if(k===1){ const a=r(21,98), b=r(3,9); if(a%10===5||a%10===0) return null; return [`Estimate ${a} × ${b} by first rounding ${a} to the nearest ten.`, Math.round(a/10)*10*b]; }
+      const a=r(410,990), b=r(110,390); if(a%100===50||b%100===50) return null; return [`Estimate ${a} − ${b} by rounding each number to the nearest hundred.`, Math.round(a/100)*100-Math.round(b/100)*100]; })
+  });
+  put(4,"Time",{
+    Easy: gen(16,"4tie",r=>{ const k=r(0,4);
+      if(k===0){ const h=r(2,6); return [`How many minutes are in ${h} hours?`, h*60]; } if(k===1){ const m=r(2,6); return [`How many seconds are in ${m} minutes?`, m*60]; }
+      if(k===2){ const d=r(2,4); return [`How many hours are in ${d} days?`, d*24]; } if(k===3){ const w=r(2,6); return [`How many days are in ${w} weeks?`, w*7]; }
+      const y=r(2,5); return [`How many months are in ${y} years?`, y*12]; }),
+    Medium: [["Breakfast at 7:30 in the morning. Is that am or pm?","am","pm"],["Lunch at 12:30. Is that am or pm?","pm","am"],
+      ["Dinner at 6:30 in the evening. Is that am or pm?","pm","am"],["School starts at 8:50 in the morning. Is that am or pm?","am","pm"],
+      ["Morning tea at 10:30. Is that am or pm?","am","pm"],["School finishes at 3:15 in the afternoon. Is that am or pm?","pm","am"],
+      ["A late movie starts at 9:30 at night. Is that am or pm?","pm","am"],["Sunrise at 6:15. Is that am or pm?","am","pm"],
+      ["An afternoon footy game at 2:00. Is that am or pm?","pm","am"],["Swimming training at 5:45 before school. Is that am or pm?","am","pm"],
+      ["Midday (noon) is written as…","12:00 pm","12:00 am"],["Midnight is written as…","12:00 am","12:00 pm"],
+      ["Is 11:00 at night am or pm?","pm","am"],["Is 4:00 in the morning am or pm?","am","pm"]],
+    Hard: gen(20,"4tih",r=>{ const s=r(7,9)*60+r(0,11)*5, d=r(4,30)*5, e=s+d; if(e>=12*60) return null; return [`How many minutes is it from ${t12(s)} to ${t12(e)}?`, d]; }),
+    Challenge: gen(20,"4tic",r=>{
+      if(r(0,1)){ const s=r(10,11)*60+r(0,11)*5, d=r(9,30)*5, e=s+d; if(e<=12*60) return null; return [`How many minutes is it from ${t12(s)} to ${t12(e)}?`, d]; }
+      const s=r(18,20)*60+r(0,11)*5, d=r(16,32)*5, H=Math.floor(d/60), Mi=d%60, ans=t12(s+d);
+      return [`A movie starts at ${t12(s)} and runs for ${H} hour${H>1?"s":""}${Mi?` and ${Mi} minutes`:""}. What time does it finish?`, ans, [ans.replace(/ (am|pm)$/,"")]]; })
+  });
+  put(4,"Area, perimeter and angles",{
+    Easy: gen(16,"4me",r=>{ const l=r(3,12), w=r(2,l); return l===w? [`What is the perimeter of a square with sides of ${l} cm?`, 4*l] : [`What is the perimeter of a rectangle ${l} cm long and ${w} cm wide?`, 2*(l+w)]; }),
+    Medium: gen(16,"4mm",r=>{ const l=r(3,10), w=r(2,l); return r(0,1)? [`A rectangle is ${l} squares long and ${w} squares wide. How many squares cover it?`, l*w] : [`How many square centimetres cover a rectangle ${l} cm long and ${w} cm wide?`, l*w]; }),
+    Hard: [["What do we call an angle that is exactly a quarter turn?","right angle","acute angle|obtuse angle|straight angle"],
+      ["What do we call an angle smaller than a right angle?","acute angle","obtuse angle|reflex angle|straight angle"],
+      ["What do we call an angle bigger than a right angle but smaller than a straight angle?","obtuse angle","acute angle|reflex angle|revolution"],
+      ["What do we call an angle that is exactly a half turn?","straight angle","right angle|reflex angle|revolution"],
+      ["What do we call an angle bigger than a straight angle but less than a full turn?","reflex angle","obtuse angle|acute angle|revolution"],
+      ["What do we call a full turn?","revolution","straight angle|reflex angle|right angle"],
+      ["At 3 o'clock, what kind of angle do the clock hands make?","right angle","acute angle|obtuse angle|straight angle"],
+      ["At 6 o'clock, what kind of angle do the clock hands make?","straight angle","right angle|obtuse angle|reflex angle"],
+      ["At 1 o'clock, what kind of angle do the clock hands make (the smaller angle)?","acute angle","obtuse angle|right angle|straight angle"],
+      ["At 5 o'clock, what kind of angle do the clock hands make (the smaller angle)?","obtuse angle","acute angle|right angle|straight angle"],
+      ["At 2 o'clock, what kind of angle do the clock hands make (the smaller angle)?","acute angle","obtuse angle|right angle|reflex angle"],
+      ["At 4 o'clock, what kind of angle do the clock hands make (the smaller angle)?","obtuse angle","acute angle|right angle|straight angle"],
+      ["A three-quarter turn makes what kind of angle?","reflex angle","obtuse angle|straight angle|acute angle"],
+      ["How many right angles fit in a straight angle?",2,["two"]]],
+    Challenge: [["How many lines of symmetry does a square have?",4,["four"]],["How many lines of symmetry does a rectangle (not a square) have?",2,["two"]],
+      ["How many lines of symmetry does an equilateral triangle have?",3,["three"]],["How many lines of symmetry does a regular hexagon have?",6,["six"]],
+      ["How many lines of symmetry does a regular pentagon have?",5,["five"]],["How many lines of symmetry does the capital letter H have?",2,["two"]],
+      ["How many lines of symmetry does the capital letter F have?",0,["zero","none"]],
+      ...gen(9,"4mc",r=>{ if(r(0,1)){ const s=r(3,15); return [`A square has a perimeter of ${4*s} cm. How long is each side?`, s]; }
+        const l=r(4,10), w=r(2,9); return w>=l? null : [`A rectangle has an area of ${l*w} square centimetres and is ${l} cm long. How wide is it?`, w]; })]
+  });
 
-    /* ---- fractions (Year 3 and up) ---- */
-    if(c.frac){
-      ["Easy","Hard"].forEach((lvl,li)=>{
-        const out=[];
-        const fr = li===0 ? [["½",2,1],["¼",4,1]] : [["½",2,1],["¼",4,1],["⅓",3,1],["¾",4,3],["⅖",5,2]];
-        fr.forEach(([sym,den,num])=>{ for(let k=1;k<=12;k++){ const whole=den*k; out.push([`${sym} of ${whole}`, String(whole/den*num)]); } });
-        if(li===1){
-          out.push(["Write 0.5 as a fraction","1/2"],["Write 0.25 as a fraction","1/4"],["Write 0.75 as a fraction","3/4"]);
-          out.push(["What is 10% of 200","20"],["What is 25% of 80","20"],["What is 50% of 64","32"]);
-          out.push(["Which is bigger, 1/2 or 1/3?","1/2"],["Which is bigger, 3/4 or 2/3?","3/4"]);
-        } else {
-          out.push(["Which is bigger, 1/2 or 1/4?","1/2"],["How many halves make a whole?","2"],["How many quarters make a whole?","4"]);
-        }
-        add(lvl, [...YR,"Fractions"], cap(mix(out, y*31+40+li), 40));
-      });
-    }
+  /* =========================== YEAR 5 =========================== */
+  put(5,"Multiplying and dividing",{
+    Easy: [...[11,12].map(t=>loop(2,12,m=>[`${t} × ${m}`,t*m])).flat(), ...loop(2,12,m=>[`${12*m} ÷ 12`,m])],
+    Medium: gen(24,"5mm",r=>{ const b=r(3,9), a=r(0,1)? r(13,99) : r(101,499); return [`${a} × ${b}`, a*b]; }),
+    Hard: gen(24,"5mh",r=>{ if(r(0,1)){ const a=r(12,49), b=r(11,29); return [`${a} × ${b}`, a*b]; } const b=r(3,9), q=r(21,99); return [`${b*q} ÷ ${b}`, q]; }),
+    Challenge: gen(24,"5mc",r=>{ const k=r(0,4);
+      if(k===0){ const d=r(3,9), n=r(20,99); return n%d? [`What is the remainder when ${n} is divided by ${d}?`, n%d] : null; }
+      if(k===1){ const d=pickOf(r,[4,5,6]), n=r(21,58); return n%d? [`${n} students are going on an excursion. Each car can take ${d} students. How many cars are needed?`, Math.ceil(n/d)] : null; }
+      if(k===2){ const n=r(30,150); return n%12? [`${n} eggs are packed into cartons of 12. How many full cartons are there?`, Math.floor(n/12)] : null; }
+      const a=r(6,15), b=r(3,9); return k===3? [`? × ${b} = ${a*b}`, a] : [`${a*b} ÷ ? = ${a}`, b]; })
+  });
+  const ord=n=>n+((n%100>=11&&n%100<=13)?"th":({1:"st",2:"nd",3:"rd"}[n%10]||"th"));
+  const nfac=n=>loop(1,n,i=>n%i===0?1:null).length;
+  put(5,"Factors and multiples",{
+    Easy: gen(20,"5fe",r=>{ const d=r(3,9);
+      if(r(0,1)){ const yes=r(0,1), n= yes? d*r(3,12) : d*r(3,11)+r(1,d-1); return yn(`Is ${n} a multiple of ${d}?`, yes); }
+      const k=r(3,12); return [`What is the ${ord(k)} multiple of ${d}?`, d*k]; }),
+    Medium: [...each([6,8,10,12,15,16,18,20,24,28,30,36],n=>[`How many factors does ${n} have?`, nfac(n)]),
+      ...gen(12,"5fm",r=>{ const d=r(2,9), yes=r(0,1), n= yes? d*r(4,15) : d*r(4,14)+r(1,d-1); return yn(`Is ${d} a factor of ${n}?`, yes); })],
+    Hard: gen(20,"5fh",r=>{ const d=pickOf(r,[2,3,4,5,9,10]), yes=r(0,1), n= yes? d*r(30,999) : d*r(30,998)+r(1,d-1); return yn(`Is ${N(n)} divisible by ${d}?`, yes); }),
+    Challenge: gen(20,"5fc",r=>{ const a=r(2,12), b=r(2,12); if(a===b) return null;
+      if(r(0,1)) return [`What is the smallest number (bigger than 0) that is a multiple of both ${a} and ${b}?`, lcm(a,b)];
+      return gcd(a,b)===1? null : [`What is the largest number that is a factor of both ${a*2} and ${b*2}?`, gcd(a*2,b*2)]; })
+  });
+  put(5,"Fractions",{
+    Easy: gen(20,"5fre",r=>{ const d=r(3,12), a=r(1,d-2), b=r(1,d-1-a); return fq(`${a}/${d} + ${b}/${d}`, a+b, d); }),
+    Medium: gen(24,"5frm",r=>{ const k=r(0,2);
+      if(k===0){ const d=r(3,12), a=r(2,d-1), b=r(1,a-1); return fq(`${a}/${d} − ${b}/${d}`, a-b, d); }
+      if(k===1){ const d=r(2,8), n=r(d+1,3*d); if(n%d===0||gcd(n,d)>1) return null; return [`Write ${n}/${d} as a mixed numeral.`, `${Math.floor(n/d)} ${n%d}/${d}`]; }
+      const d=r(2,8), w=r(1,4), a=r(1,d-1); if(gcd(a,d)>1) return null; return [`Write ${w} ${a}/${d} as an improper fraction.`, `${w*d+a}/${d}`]; }),
+    Hard: gen(24,"5frh",r=>{ const d1=pickOf(r,[2,3,4,5]), k=pickOf(r,[2,3,4]), d2=d1*k, a=r(1,d1-1), b=r(1,d2-1); if(d2>20||gcd(b,d2)>1) return null;
+      if(r(0,1)) return fq(`${a}/${d1} + ${b}/${d2}`, a*k+b, d2);
+      return a*k-b>0? fq(`${a}/${d1} − ${b}/${d2}`, a*k-b, d2) : null; }),
+    Challenge: gen(20,"5frc",r=>{ const k=r(0,2);
+      if(k===0){ const d1=pickOf(r,[2,3,4,5]), m=pickOf(r,[2,3,4]), d2=d1*m, a=r(1,d1-1), b=r(1,d2-1); if(d2>20||a*m===b||gcd(b,d2)>1) return null;
+        const x=`${a}/${d1}`, y=`${b}/${d2}`; return [`Which is bigger, ${x} or ${y}?`, a*m>b?x:y, a*m>b?y:x]; }
+      if(k===1){ const d=r(3,9), w=r(1,3), a=r(1,d-2), b=r(1,d-1-a); if(gcd(a,d)>1||gcd(b,d)>1) return null; return fq(`${w} ${a}/${d} + ${b}/${d}`, w*d+a+b, d); }
+      const d1=pickOf(r,[2,3,4]), m=pickOf(r,[2,3]), d2=d1*m, a=r(1,d1-1), b=r(1,d2-1), n1=nm(r), n2=nm(r); if(gcd(b,d2)>1||a*m+b>d2||n1===n2) return null;
+      return fq(`${n1} ate ${a}/${d1} of a pizza and ${n2} ate ${b}/${d2} of the same pizza. How much of the pizza did they eat altogether?`, a*m+b, d2); })
+  });
+  const PCT=[[50,"1/2","0.5"],[25,"1/4","0.25"],[75,"3/4","0.75"],[10,"1/10","0.1"],[20,"1/5","0.2"]];
+  put(5,"Decimals and percentages",{
+    Easy: [...PCT.map(([p,f,d])=>[[`Write ${p}% as a fraction.`, f, [`${p}/100`]], [`Write ${p}% as a decimal.`, d], [`Write ${f} as a percentage.`, p+"%", [String(p)]]]).flat(),
+      ["Write 100% as a decimal.","1",["1.0","one"]],["Write 1 whole as a percentage.","100%",["100"]]],
+    Medium: gen(20,"5dm",r=>{ const s=(r(1001,9999)/1000).toFixed(3), p=r(0,2); return [`Which digit is in the ${["tenths","hundredths","thousandths"][p]} place of ${s}?`, +s.split(".")[1][p]]; }),
+    Hard: gen(20,"5dh",r=>{ const w=r(0,3), a=r(1,9), b=r(0,9), c=r(1,9), k=r(0,2);
+      if(k===0){ if(a===b) return null; const x=`${w}.${a}`, y=`${w}.${b}${c}`; return [`Which is bigger, ${x} or ${y}?`, +x>+y?x:y, +x>+y?y:x]; }
+      if(k===1){ if(b===0) return null; const x=`${w}.${a}${b}`, y=`${w}.${a}${b-1}${c}`; return [`Which is bigger, ${y} or ${x}?`, x, y]; }
+      const opts=[`${w}.${a}`,`${w}.0${a}`,`${w}.${a}${a}`]; return [`Which is the smallest: ${opts.join(", ")}?`, opts[1], opts[0]+"|"+opts[2]]; }),
+    Challenge: gen(20,"5dc",r=>{ const k=r(0,3);
+      if(k===0){ const a=r(1,99); return a%10===0? null : [`Write ${(a/100).toFixed(2)} as a percentage.`, a+"%", [String(a)]]; }
+      if(k===1){ const a=r(1,99); return [`Write ${a}/100 as a percentage.`, a+"%", [String(a)]]; }
+      if(k===2){ const b=pickOf(r,[2,4,5,10,20,25,50]), a=r(1,b-1); if(gcd(a,b)>1) return null; const p=a*100/b; return [`Write ${a}/${b} as a percentage.`, p+"%", [String(p)]]; }
+      const p=r(1,19)*5, b=pickOf(r,[2,4,5,10]), a=r(1,b-1), q=a*100/b; if(gcd(a,b)>1||q===p) return null;
+      return [`Which is bigger, ${p}% or ${a}/${b}?`, q>p?`${a}/${b}`:`${p}%`, q>p?`${p}%`:`${a}/${b}`]; })
+  });
+  const ANG=["acute","right","obtuse","straight","reflex"];
+  put(5,"Measurement and time",{
+    Easy: gen(16,"5me",r=>{ const mins=r(0,95)*15; return r(0,1)? [`Write ${t12(mins)} in 24-hour time.`, t24(mins)] : [`Write ${t24(mins)} in 12-hour time.`, t12(mins)]; }),
+    Medium: gen(20,"5mm",r=>{ const l=r(4,15), w=r(2,12), k=r(0,2);
+      if(k===0) return [`What is the area of a rectangle ${l} m long and ${w} m wide, in square metres?`, l*w];
+      if(k===1) return [`What is the perimeter of a rectangle ${l} m long and ${w} m wide, in metres?`, 2*(l+w)];
+      return [`What is the area of a square with sides of ${l} cm, in square centimetres?`, l*l]; }),
+    Hard: [["How many degrees are in a right angle?",90],["How many degrees are in a straight angle?",180],["How many degrees are in a full turn?",360],
+      ["How many degrees are in half a right angle?",45],["How many degrees are in a three-quarter turn?",270],
+      ...each([[35,"acute"],[89,"acute"],[90,"right"],[91,"obtuse"],[135,"obtuse"],[170,"obtuse"],[180,"straight"],[200,"reflex"],[300,"reflex"],[15,"acute"],[120,"obtuse"],[270,"reflex"]],
+        ([a,t])=>[`What type of angle is ${a}°?`, t, seededPick(ANG.filter(x=>x!==t),3,a).join("|")])],
+    Challenge: gen(20,"5mc",r=>{ const k=r(0,3);
+      if(k===0){ const a=r(4,10), b=r(3,8), c=r(2,6), d=r(2,5); return [`An L-shape is made by joining a ${a} m × ${b} m rectangle and a ${c} m × ${d} m rectangle. What is its total area, in square metres?`, a*b+c*d]; }
+      if(k===1){ const s=r(4,15); return [`A square garden has a perimeter of ${4*s} m. What is its area, in square metres?`, s*s]; }
+      if(k===2){ const s=r(8,20)*60+r(0,11)*5, d=r(20,40)*5; return [`How many minutes is it from ${t24(s)} to ${t24(s+d)}?`, d]; }
+      const l=r(5,15), w=r(2,l-1); return [`A rectangle has a perimeter of ${2*(l+w)} cm and is ${l} cm long. How wide is it?`, w]; })
+  });
 
-    /* ---- number bonds and place value ---- */
-    ["Easy","Hard"].forEach((lvl,li)=>{
-      const target = y<=1 ? (li===0?10:20) : y<=3 ? (li===0?20:100) : (li===0?100:1000);
-      const out=[]; const step = target>100 ? 50 : target>20 ? 5 : 1;
-      for(let a=0;a<=target;a+=step) out.push([`${a} + ? = ${target}`, String(target-a)]);
-      if(y>=3){
-        const base = li===0 ? [34,78,126,205] : [3471,8064,12905,47320];
-        base.forEach(nv=>{
-          out.push([`What is the tens digit of ${nv}?`, String(Math.floor(nv/10)%10)]);
-          out.push([`What is the hundreds digit of ${nv}?`, String(Math.floor(nv/100)%10)]);
-          out.push([`Round ${nv} to the nearest 10`, String(Math.round(nv/10)*10)]);
-        });
-      }
-      add(lvl, [...YR,"Number bonds and place value"], cap(mix(out, y*31+50+li), 40));
-    });
+  /* =========================== YEAR 6 =========================== */
+  put(6,"Integers",{
+    Easy: gen(16,"6ie",r=>{ const a=r(-12,12), b=r(-12,12); if(a===b||(a>=0&&b>=0)) return null;
+      return r(0,1)? [`Which is smaller, ${M(a)} or ${M(b)}?`, M(Math.min(a,b)), M(Math.max(a,b))] : [`Which is colder, ${M(a)}°C or ${M(b)}°C?`, M(Math.min(a,b))+"°C", M(Math.max(a,b))+"°C"]; }),
+    Medium: gen(20,"6im",r=>{ const k=r(2,12);
+      if(r(0,1)){ const a=r(-5,9), c=a-k; return c<0? [`On a number line, what number is ${k} less than ${M(a)}?`, String(c)] : null; }
+      const s=r(-12,-1); return [`On a number line, what number is ${k} more than ${M(s)}?`, String(s+k)]; }),
+    Hard: gen(20,"6ih",r=>{ const k=r(0,2);
+      if(k===0){ const t=r(-10,-1), u=r(2,15); return [`The temperature is ${M(t)}°C. It rises by ${u} degrees. What is the temperature now?`, String(t+u), [(t+u)+"°C"]]; }
+      if(k===1){ const t=r(2,10), u=r(t+1,t+12); return [`The temperature is ${t}°C. It falls by ${u} degrees. What is the temperature now?`, String(t-u), [(t-u)+"°C"]]; }
+      const b=r(5,40), s=r(b+1,b+40); return [`Your bank balance is $${b}. You spend $${s}. What is your balance now?`, String(b-s), ["-$"+(s-b)]]; }),
+    Challenge: gen(20,"6ic",r=>{ const k=r(0,2);
+      if(k===0){ const a=r(1,15), b=r(-15,-1); return [`What is the difference between ${a}°C and ${M(b)}°C?`, a-b, [(a-b)+" degrees",(a-b)+"°C"]]; }
+      if(k===1){ const x=r(-6,6), y=r(-6,6); if(!x||!y) return null; const q= x>0&&y>0?"first":x<0&&y>0?"second":x<0&&y<0?"third":"fourth";
+        return [`Which quadrant is the point (${M(x)}, ${M(y)}) in?`, q, ["first","second","third","fourth"].filter(z=>z!==q).join("|")]; }
+      const a=r(-20,-2), b=r(2,20); if(-a===b) return null; return [`Which is further from zero, ${M(a)} or ${M(b)}?`, -a>b?M(a):M(b), -a>b?M(b):M(a)]; })
+  });
+  put(6,"Primes, squares and order of operations",{
+    Easy: gen(20,"6pe",r=>{ const n=r(2,50), p=isPrime(n); return [`Is ${n} prime or composite?`, p?"prime":"composite", p?"composite":"prime"]; }),
+    Medium: [...loop(2,12,n=>[`What is ${n} squared?`, n*n]),
+      ...each([[10,20,16],[20,30,25],[30,40,36],[40,50,49],[50,70,64],[70,90,81],[90,110,100],[110,130,121]],([a,b,s])=>[`Which square number is between ${a} and ${b}?`, s])],
+    Hard: gen(24,"6ph",r=>{ const a=r(2,12), b=r(2,9), c=r(2,9), k=r(0,4);
+      if(k===0) return [`${a} + ${b} × ${c}`, a+b*c];
+      if(k===1){ const x=b*c+r(1,20); return [`${x} − ${b} × ${c}`, x-b*c]; }
+      if(k===2) return [`${a} × ${b} + ${c}`, a*b+c];
+      if(k===3) return [`${a} + ${b*c} ÷ ${c}`, a+b];
+      return [`(${a} + ${b}) × ${c}`, (a+b)*c]; }),
+    Challenge: gen(20,"6pc",r=>{ const k=r(0,3);
+      if(k===0){ const c=r(1,5), d=r(1,4), q=r(2,6), b=r(1,9), a=q*(c+d)+b; return [`(${a} − ${b}) ÷ (${c} + ${d})`, q]; }
+      if(k===1){ const a=r(2,6), b=r(2,9), c=r(2,9), d=r(1,a*(b+c)-1); return [`${a} × (${b} + ${c}) − ${d}`, a*(b+c)-d]; }
+      if(k===2){ const b=r(2,6), c=r(2,6), e=r(2,5), q=r(2,6), a=r(1,20), v=a+b*c-q; return v>0? [`${a} + ${b} × ${c} − ${e*q} ÷ ${e}`, v] : null; }
+      const n=r(10,60); let p=n+1; while(!isPrime(p)) p++; return [`What is the smallest prime number bigger than ${n}?`, p]; })
+  });
+  put(6,"Fractions, decimals and percentages",{
+    Easy: gen(24,"6fe",r=>{ const x=r(1,999)/10**r(1,2), p=pickOf(r,[10,100,1000]); return r(0,1)? [`${D(x)} × ${N(p)}`, D(x*p)] : [`${D(x)} ÷ ${N(p)}`, D(x/p)]; }),
+    Medium: gen(24,"6fm",r=>{ const x=r(11,999)/10**r(1,2), y=r(11,999)/10**r(1,2); if(r(0,1)) return [`${D(x)} + ${D(y)}`, D(x+y)]; return x>y? [`${D(x)} − ${D(y)}`, D(x-y)] : null; }),
+    Hard: gen(24,"6fh",r=>{
+      if(r(0,1)){ const p=pickOf(r,[5,10,15,20,25,30,40,50,60,75]), q=r(2,30)*20, v=p*q/100; return v%1? null : [`What is ${p}% of ${q}?`, v]; }
+      const b=pickOf(r,[3,4,5,6,8,10]), a=r(1,b-1), q=b*r(3,15); return gcd(a,b)>1? null : [`What is ${a}/${b} of ${q}?`, a*q/b]; }),
+    Challenge: gen(24,"6fc",r=>{ const k=r(0,3);
+      if(k===0){ const price=r(2,30)*10, p=pickOf(r,[10,20,25,30,50]), sale=price*(100-p)/100; return sale%1? null : [`A $${price} jacket is ${p}% off. What is the sale price?`, "$"+sale, [String(sale)]]; }
+      if(k===1){ const price=r(4,30)*10, p=pickOf(r,[10,15,20,25]), save=price*p/100; return save%1? null : [`A $${price} bike has ${p}% off. How much do you save?`, "$"+save, [String(save)]]; }
+      const [b,d]=pickOf(r,[[2,3],[3,4],[2,5],[3,5],[4,5],[2,7],[3,8],[4,3],[6,4]]), a=r(1,b-1), c=r(1,d-1); if(gcd(a,b)>1||gcd(c,d)>1) return null;
+      if(k===2) return fq(`${a}/${b} + ${c}/${d}`, a*d+c*b, b*d);
+      return a*d-c*b>0? fq(`${a}/${b} − ${c}/${d}`, a*d-c*b, b*d) : null; })
+  });
+  put(6,"Measurement and geometry",{
+    Easy: gen(20,"6me",r=>{ const k=r(0,4), x=r(11,99)/10;
+      if(k===0) return [`How many millimetres are in ${D(x)} cm?`, D(x*10)];
+      if(k===1) return [`How many metres are in ${D(x)} km?`, D(x*1000)];
+      if(k===2){ const g=r(11,99)*100; return [`How many kilograms is ${N(g)} g?`, D(g/1000)]; }
+      if(k===3){ const ml=r(1,19)*50; return [`How many litres is ${ml} mL?`, D(ml/1000)]; }
+      return [`How many centimetres are in ${D(x)} m?`, D(x*100)]; }),
+    Medium: gen(20,"6mm",r=>{
+      if(r(0,1)){ const l=r(3,20), w=r(2,12)+0.5; return [`What is the area of a rectangle ${l} m long and ${D(w)} m wide, in square metres?`, D(l*w)]; }
+      const L=r(3,15), W=r(2,12); return [`A rectangle has an area of ${L*W} square metres and is ${W} m wide. How long is it?`, L]; }),
+    Hard: gen(24,"6mh",r=>{ const k=r(0,3);
+      if(k===0){ const a=r(20,160); return [`Two angles sit together on a straight line. One is ${a}°. What is the other?`, 180-a]; }
+      if(k===1){ const a=r(60,150), b=r(60,150); return a+b>=330? null : [`Three angles meet at a point. Two are ${a}° and ${b}°. What is the third?`, 360-a-b]; }
+      const a=r(25,155); if(a===90) return null;
+      return k===2? [`Two straight lines cross. One angle is ${a}°. What is the angle vertically opposite it?`, a] : [`Two straight lines cross. One angle is ${a}°. What is the angle next to it?`, 180-a]; }),
+    Challenge: gen(20,"6mc",r=>{ const k=r(0,3);
+      if(k===0){ const s=r(6,20)*60+r(0,11)*5, d=r(7,24)*5; return [`A bus leaves at ${t24(s)} and arrives at ${t24(s+d)}. How many minutes is the trip?`, d]; }
+      if(k===1){ const s=r(6,20)*60+r(0,11)*5, d=r(7,30)*5; return [`A train leaves at ${t24(s)}. The trip takes ${d} minutes. What time does it arrive (24-hour time)?`, t24(s+d)]; }
+      if(k===2){ const x=r(-5,5), y=r(-5,5), m=r(2,5); return [`The point (${M(x)}, ${M(y)}) moves ${m} units to the left. Where is it now?`, `(${M(x-m)}, ${M(y)})`, `(${M(x+m)}, ${M(y)})|(${M(x)}, ${M(y-m)})|(${M(x)}, ${M(y+m)})`]; }
+      const x=r(-5,5), y1=r(-6,6), y2=r(-6,6); return y1===y2? null : [`How far apart are the points (${M(x)}, ${M(y1)}) and (${M(x)}, ${M(y2)})?`, Math.abs(y1-y2), [Math.abs(y1-y2)+" units"]]; })
+  });
 
-    /* ---- time and money ---- */
-    ["Easy","Hard"].forEach((lvl,li)=>{
-      const easy=[["Minutes in an hour","60"],["Hours in a day","24"],["Days in a week","7"],["Months in a year","12"],
-        ["Minutes in half an hour","30"],["Cents in a dollar","100"],["How many 50c coins make $1?","2"],
-        ["How many 20c coins make $1?","5"],["Days in a fortnight","14"],["Seconds in a minute","60"]];
-      const hard=[["Minutes in a quarter hour","15"],["Weeks in a year","52"],["Days in a leap year","366"],
-        ["How many 10c coins make $2?","20"],["$5 minus $1.50","3.50"],["3 lots of $2.50","7.50"],
-        ["A film starts at 2:45 and runs 90 minutes. When does it end?","4:15"],
-        ["How many minutes from 1:20 to 2:05?","45"],["Half of $12.40","6.20"],["Quarter of $8","2"]];
-      add(lvl, [...YR,"Time and money"], li===0?easy:hard);
-    });
+  /* =========================== YEAR 7 =========================== */
+  const pf=n=>{ const f=[]; let m=n; for(let p=2;p<=m;p++){ let e=0; while(m%p===0){ m/=p; e++; } if(e) f.push([p,e]); } return f; };
+  const pfs=f=>f.map(([p,e])=>pw(p,e)).join(" × ");
+  put(7,"Indices and square roots",{
+    Easy: [...each([11,12,13,14,15],n=>[`${n}²`, n*n]), ...each([4,9,16,25,36,49,64,81,100,121,144,169,196,225],s=>[`√${s}`, Math.sqrt(s)])],
+    Medium: gen(20,"7im",r=>{
+      if(r(0,3)===0){ const b=pickOf(r,[2,4,5,6,7,8,9]); return [`Write ${b} × ${b} × ${b} in index form.`, `${b}³`, `3${sup(b)}|${3*b}|${b} × 3`]; }
+      const b=pickOf(r,[2,3,4,5,10]), e= b===10? r(2,6) : r(2, b===2?8:b===3?5:4); return [`What is ${b}${sup(e)}?`, b**e]; }),
+    Hard: each([12,18,20,24,28,40,45,48,50,54,56,60,63,72,75,80,90,96,100,108],n=>{ const f=pf(n), right=pfs(f), c=[];
+      if(f.length>=2){ const g=f.map(x=>x.slice()); [g[0][1],g[1][1]]=[g[1][1],g[0][1]]; c.push(pfs(g)); }
+      const g2=f.map(x=>x.slice()); g2[0][1]++; c.push(pfs(g2));
+      const g3=f.map(x=>x.slice()); g3[g3.length-1][1]++; c.push(pfs(g3));
+      for(let d=4;d<n;d++) if(n%d===0 && !isPrime(d)){ c.push(`${d} × ${n/d}`); break; }
+      return [`Which is ${n} written as a product of prime factors?`, right, wr(right,c)]; }),
+    Challenge: gen(20,"7ic",r=>{ const k=r(0,3);
+      if(k===0){ const a=r(2,9), b=r(2,9); return [`√(${a*a} × ${b*b})`, a*b]; }
+      if(k===1){ const n=r(5,150), s=Math.floor(Math.sqrt(n)); if(s*s===n) return null; const R=`${s} and ${s+1}`;
+        return [`Between which two whole numbers does √${n} lie?`, R, wr(R,[`${s-1} and ${s}`,`${s+1} and ${s+2}`,`${Math.floor(n/2)} and ${Math.floor(n/2)+1}`,`${s+2} and ${s+3}`])]; }
+      if(k===2){ const m=r(11,99)/10, e=r(2,4); return [`${D(m)} × 10${sup(e)}`, D(m*10**e)]; }
+      const d=r(2,9), e=r(2,6); return [`${N(d*10**e)} = ${d} × 10 to the power of what?`, e]; })
+  });
+  put(7,"Integers, decimals and fractions",{
+    Easy: gen(24,"7re",r=>{ const a=r(-15,15), b=r(-15,15); if(!a||!b) return null; return r(0,1)? [`${M(a)} + ${B(b)}`, String(a+b)] : [`${M(a)} − ${B(b)}`, String(a-b)]; }),
+    Medium: gen(20,"7rm",r=>{ const k=r(0,2);
+      if(k===0){ const m=r(1001,99999), dp=r(1,2); if(m%10===0 || (dp===2? m%10===5 : m%100===50)) return null;
+        return [`Round ${D(m/1000)} to ${dp} decimal place${dp>1?"s":""}.`, (Math.round(m/10**(3-dp))/10**dp).toFixed(dp)]; }
+      if(k===1){ const b=pickOf(r,[4,5,8,20,25,40]), a=r(1,b-1); return gcd(a,b)>1? null : [`Write ${a}/${b} as a decimal.`, D(a/b)]; }
+      const x=r(1,199)/100; return [`Write ${D(x)} as a percentage.`, D(x*100)+"%", [D(x*100)]]; }),
+    Hard: gen(20,"7rh",r=>{ const k=r(0,2), a=r(1,5), b=r(a+1,9), c=r(1,5), d=r(c+1,9); if(gcd(a,b)>1||gcd(c,d)>1) return null;
+      if(k===0) return fq(`${a}/${b} × ${c}/${d}`, a*c, b*d);
+      if(k===1) return fq(`${a}/${b} ÷ ${c}/${d}`, a*d, b*c);
+      const w=r(2,12); return fq(`${w} × ${a}/${b}`, w*a, b); }),
+    Challenge: gen(20,"7rc",r=>{ const k=r(0,2);
+      if(k===0){ const x=r(2,9)/10, y=r(2,9)/10; return [`${D(x)} × ${D(y)}`, D(x*y)]; }
+      if(k===1){ const y=r(2,9)/10, q=r(2,12); return [`${D(q*y)} ÷ ${D(y)}`, q]; }
+      const a=r(1,12), b=r(1,12); return r(0,1)? [`${a} − (${M(-b)})`, String(a+b)] : [`${M(-a)} − ${b}`, String(-a-b)]; })
+  });
+  put(7,"Ratios and percentages",{
+    Easy: gen(20,"7pe",r=>{ const a=r(1,7), b=r(1,9), k=r(2,9); return gcd(a,b)>1||a===b? null : [`Simplify the ratio ${a*k}:${b*k}`, `${a}:${b}`, [`${a} : ${b}`,`${a} to ${b}`]]; }),
+    Medium: gen(20,"7pm",r=>{ const a=r(1,5), b=r(1,7); if(gcd(a,b)>1||a===b) return null;
+      if(r(0,1)){ const T=(a+b)*r(2,12), big=Math.max(a,b), sm=Math.min(a,b), L=r(0,1), v=T*(L?big:sm)/(a+b);
+        return [`Share $${T} in the ratio ${a}:${b}. How much is the ${L?"larger":"smaller"} share?`, "$"+v, [String(v)]]; }
+      const m=r(2,9); return [`The ratio of boys to girls in a club is ${a}:${b}. There are ${a*m} boys. How many girls are there?`, b*m]; }),
+    Hard: gen(20,"7ph",r=>{
+      if(r(0,1)){ const p=pickOf(r,[12,15,35,45,65,85,6,8,24]), q=r(2,40)*25, v=p*q/100; return v%1? null : [`What is ${p}% of ${q}?`, v]; }
+      const b=pickOf(r,[20,25,40,50,80]), a=r(1,b-1), p=a*100/b; return p%1? null : [`What percentage is ${a} out of ${b}?`, p+"%", [String(p)]]; }),
+    Challenge: gen(20,"7pc",r=>{ const k=r(0,2);
+      if(k===0){ const q=r(2,40)*10, p=pickOf(r,[5,10,15,20,25,30]), v=q*(100+p)/100; return v%1? null : [`Increase $${q} by ${p}%.`, "$"+v, [String(v)]]; }
+      if(k===1){ const q=r(2,40)*25, p=pickOf(r,[4,8,12,20,40]), v=q*(100-p)/100; return v%1? null : [`Decrease ${q} by ${p}%.`, v]; }
+      const a=r(1,5), b=r(1,5), m=r(2,6); return gcd(a,b)>1||a===b? null : [`A recipe mixes flour and sugar in the ratio ${a}:${b}. If you use ${a*m} cups of flour, how many cups of sugar do you need?`, b*m]; })
+  });
+  put(7,"Algebra",{
+    Easy: gen(20,"7ae",r=>{ const x=r(2,10), a=r(2,9), b=r(1,15), k=r(0,2);
+      if(k===0) return [`If x = ${x}, what is ${a}x + ${b}?`, a*x+b];
+      if(k===1) return a*x>b? [`If x = ${x}, what is ${a}x − ${b}?`, a*x-b] : null;
+      const y=r(2,9); return [`If a = ${x} and b = ${y}, what is a + 2b?`, x+2*y]; }),
+    Medium: gen(24,"7am",r=>{ const x=r(2,15), a=r(2,12), k=r(0,3);
+      if(k===0) return [`Solve: x + ${a} = ${x+a}`, x, xs(x)]; if(k===1) return [`Solve: ${a}x = ${a*x}`, x, xs(x)];
+      if(k===2) return [`Solve: x − ${a} = ${x}`, x+a, xs(x+a)]; return [`Solve: x ÷ ${a} = ${x}`, a*x, xs(a*x)]; }),
+    Hard: gen(24,"7ah",r=>{ const x=r(2,12), a=r(2,9), b=r(1,20), k=r(0,2);
+      if(k===0) return [`Solve: ${a}x + ${b} = ${a*x+b}`, x, xs(x)];
+      if(k===1) return a*x>b? [`Solve: ${a}x − ${b} = ${a*x-b}`, x, xs(x)] : null;
+      const q=r(2,9); return [`Solve: x ÷ ${a} + ${b} = ${q+b}`, a*q, xs(a*q)]; }),
+    Challenge: [["Which expression means 'five more than double n'?","2n + 5","5n + 2|2(n + 5)|n + 10"],
+      ["Which expression means 'three less than a number x'?","x − 3","3 − x|3x|x ÷ 3"],
+      ["Which expression means 'the product of 4 and y'?","4y","4 + y|y − 4|y ÷ 4"],
+      ["Pens cost $p each. Which expression gives the cost of 6 pens?","6p","p + 6|p ÷ 6|6 − p"],
+      ["Which expression means 'triple the sum of a and 2'?","3(a + 2)","3a + 2|a + 6|a + 2 + 3"],
+      ["A rectangle is w cm wide. Its length is 3 cm more than its width. Which expression is its length?","w + 3","3w|w − 3|w ÷ 3"],
+      ["Which is the same as 4x + 3x?","7x","12x|7x²|7"],["Which is the same as m × m × m?","m³","3m|m + 3|3 + m"],
+      ...gen(8,"7ac",r=>{ const x=r(2,12), a=r(2,6), b=r(1,15);
+        if(r(0,1)) return [`I think of a number, multiply it by ${a} and then add ${b}. The answer is ${a*x+b}. What was my number?`, x];
+        return a*x>b? [`I think of a number, multiply it by ${a} and then subtract ${b}. The answer is ${a*x-b}. What was my number?`, x] : null; })]
+  });
+  put(7,"Area, volume and angles",{
+    Easy: gen(20,"7ge",r=>{
+      if(r(0,1)){ const b=r(3,20), h=r(2,16); return (b*h)%2? null : [`What is the area of a triangle with base ${b} cm and height ${h} cm, in cm²?`, b*h/2]; }
+      const b=r(3,20), h=r(2,15); return [`What is the area of a parallelogram with base ${b} m and height ${h} m, in m²?`, b*h]; }),
+    Medium: gen(20,"7gm",r=>{
+      if(r(0,3)===0){ const s=r(2,12); return [`What is the volume of a cube with edges of ${s} cm, in cm³?`, s**3]; }
+      const l=r(2,15), w=r(2,10), h=r(2,10); return [`A box is ${l} cm long, ${w} cm wide and ${h} cm high. What is its volume, in cm³?`, l*w*h]; }),
+    Hard: gen(24,"7gh",r=>{ const k=r(0,4);
+      if(k===0){ const a=r(25,100), b=r(25,150-a); return [`Two angles of a triangle are ${a}° and ${b}°. What is the third angle?`, 180-a-b]; }
+      if(k===1||k===2){ const a=r(30,150); if(a===90) return null;
+        return k===1? [`Two parallel lines are cut by a transversal. One angle is ${a}°. What is its alternate angle?`, a] : [`Two parallel lines are cut by a transversal. One angle is ${a}°. What is its co-interior angle?`, 180-a]; }
+      if(k===3){ const a=r(10,70)*2; return [`An isosceles triangle has a top angle of ${a}°. What is each of the other two angles?`, (180-a)/2]; }
+      const a=r(60,120), b=r(60,120), c=r(60,120), d=360-a-b-c; return d<30||d>170? null : [`Three angles of a quadrilateral are ${a}°, ${b}° and ${c}°. What is the fourth angle?`, d]; }),
+    Challenge: [...gen(8,"7gc",r=>{ const b=r(3,12), h=r(2,10), l=r(4,20); return (b*h)%2? null : [`A triangular prism has a triangular face with base ${b} cm and height ${h} cm. The prism is ${l} cm long. What is its volume, in cm³?`, b*h/2*l]; }),
+      ...gen(4,"7gc2",r=>{ const q=r(2,20); return r(0,1)? [`A circle has a radius of ${q} cm. What is its diameter?`, 2*q, [2*q+" cm"]] : [`A circle has a diameter of ${2*q} cm. What is its radius?`, q, [q+" cm"]]; }),
+      ["The distance all the way around a circle is called its…","circumference","radius|diameter|area"],
+      ["A line from the centre of a circle to its edge is called the…","radius","diameter|circumference|chord"],
+      ["π is about equal to…","3.14","1.41|2.72|31.4"],
+      ["What do the interior angles of a pentagon add up to?",540,["540°"]],["What do the interior angles of a hexagon add up to?",720,["720°"]],
+      ["What do the interior angles of an octagon add up to?",1080,["1080°"]]]
+  });
 
-    /* ---- measurement (Year 3 and up) ---- */
-    if(y>=3){
-      ["Easy","Hard"].forEach((lvl,li)=>{
-        const out=[];
-        if(li===0){
-          out.push(["Centimetres in a metre","100"],["Millimetres in a centimetre","10"],["Grams in a kilogram","1000"],
-            ["Millilitres in a litre","1000"],["Metres in a kilometre","1000"]);
-          for(let a=2;a<=9;a++) out.push([`Area of a ${a} by ${a} square`, String(a*a)]);
-          for(let a=2;a<=9;a++) out.push([`Perimeter of a ${a} by ${a} square`, String(4*a)]);
-        } else {
-          for(let a=3;a<=12;a++) for(let b=2;b<=6;b++) out.push([`Area of a ${a} by ${b} rectangle`, String(a*b)]);
-          for(let a=3;a<=12;a++) out.push([`Perimeter of a ${a} by ${a-1} rectangle`, String(2*(a+a-1))]);
-          out.push(["How many mm in 4.5 cm?","45"],["How many mL in 2.5 L?","2500"],["How many g in 3.2 kg?","3200"]);
-        }
-        add(lvl, [...YR,"Measurement"], cap(mix(out, y*31+60+li), 40));
-      });
-    }
+  /* =========================== YEAR 8 =========================== */
+  put(8,"Index laws",{
+    Easy: [...each([7,25,100,3,"x"],b=>[`What is ${b}⁰?`, 1, ["one"]]),
+      ...gen(14,"8ie",r=>{ const b=pickOf(r,[2,3,5,7,"a","x"]), m=r(2,6), n=r(2,6); if(m===n) return null; const R=pw(b,m+n);
+        return [`Write ${pw(b,m)} × ${pw(b,n)} as a single power.`, R, wr(R,[pw(b,m*n), typeof b==="number"? pw(b*b,m+n) : "2"+pw(b,m+n), pw(b,Math.abs(m-n)), pw(b,m+n+1)])]; })],
+    Medium: gen(20,"8im",r=>{ const v=pickOf(r,["x","y","m","n","a"]), a=r(2,9), b=r(2,6), k=r(0,2);
+      if(k===0){ const R=pw(v,a+b); return [`Simplify ${pw(v,a)} × ${pw(v,b)}`, R, wr(R,[pw(v,a*b),"2"+pw(v,a+b),pw(v,a+b+1)])]; }
+      if(k===1){ if(a<=b) return null; const R=pw(v,a-b); return [`Simplify ${pw(v,a)} ÷ ${pw(v,b)}`, R, wr(R,[pw(v,a+b),pw(v,a*b),pw(v,a-b+1)])]; }
+      const R=pw(v,a*b); return [`Simplify (${pw(v,a)})${sup(b)}`, R, wr(R,[pw(v,a+b),pw(v,a*b+1),b+pw(v,a)])]; }),
+    Hard: gen(20,"8ih",r=>{ const k=r(0,3);
+      if(k===0){ const b=r(2,5), a=r(3,7), c=r(1,a-1), v=b**(a-c); return v>1000? null : [`${pw(b,a)} ÷ ${pw(b,c)}`, v]; }
+      if(k===1){ const b=r(2,3), a=r(2,3), c=r(2,3), v=b**(a*c); return v>1000? null : [`(${pw(b,a)})${sup(c)}`, v]; }
+      if(k===2){ const b=r(2,20), c=r(2,9); return [`${b}⁰ + ${c}¹`, 1+c]; }
+      const b=r(2,5), a=r(2,4), c=r(2,3); return [`${pw(b,a)} × ${pw(b,c)} ÷ ${pw(b,a+c-1)}`, b]; }),
+    Challenge: gen(20,"8ic",r=>{ const p=r(2,6), q=r(2,5), m=r(3,6), n=r(2,4), v=pickOf(r,["a","x","y"]), k=r(0,2);
+      if(k===0){ const R=p*q+pw(v,m+n); return [`Simplify ${p}${pw(v,m)} × ${q}${pw(v,n)}`, R, wr(R,[(p+q)+pw(v,m+n),p*q+pw(v,m*n),(p+q)+pw(v,m*n)])]; }
+      if(k===1){ const R=(p===1?"":p)+pw(v,m-n); return [`Simplify ${p*q}${pw(v,m)} ÷ ${q}${pw(v,n)}`, R, wr(R,[(p*q-q)+pw(v,m-n),p+pw(v,m+n),p*q+pw(v,m-n)])]; }
+      const R=p*p+pw(v,2*m); return [`Simplify (${p}${pw(v,m)})²`, R, wr(R,[2*p+pw(v,2*m),p*p+pw(v,m+2),p+pw(v,2*m)])]; })
+  });
+  put(8,"Algebra",{
+    Easy: gen(20,"8ae",r=>{
+      if(r(0,1)){ const a=r(2,9), b=r(2,9), c=r(1,a+b-2), R=lin(a+b-c,"x",0); return [`Simplify ${a}x + ${b}x − ${c}x`, R, wr(R,[lin(a+b+c,"x",0),(a+b-c)+"x²",lin(Math.abs(a-b)+c+1,"x",0),lin(a+b-c+2,"x",0)])]; }
+      const a=r(3,9), b=r(2,8), c=r(1,a-1), d=r(1,6), R=`${lin(a-c,"a",0)} + ${lin(b+d,"b",0)}`;
+      return [`Simplify ${a}a + ${b}b − ${c}a + ${d}b`, R, wr(R,[`${lin(a+c,"a",0)} + ${lin(b+d,"b",0)}`,`${lin(a-c,"a",0)} + ${lin(Math.abs(b-d)||b+d+1,"b",0)}`,`${a-c+b+d}ab`])]; }),
+    Medium: gen(20,"8am",r=>{ const k=r(0,2), c=r(2,9), a=r(1,9);
+      if(k===0){ const R=lin(c,"x",c*a); return [`Expand ${c}(x + ${a})`, R, wr(R,[lin(c,"x",a),lin(1,"x",c*a),lin(c,"x",c+a),lin(c+a,"x",c*a)])]; }
+      if(k===1){ const R=lin(-c,"x",c*a); return [`Expand −${c}(x − ${a})`, R, wr(R,[lin(-c,"x",-c*a),lin(c,"x",c*a),lin(-c,"x",a),lin(c,"x",-c*a)])]; }
+      const R=`x² + ${lin(a,"x",0)}`; return [`Expand x(x + ${a})`, R, wr(R,[`x² + ${a}`,`2x + ${a}`,`${lin(a+1,"x",0)}`])]; }),
+    Hard: gen(20,"8ah",r=>{
+      if(r(0,1)){ const k=r(2,6), a=r(1,7), b=r(1,9); if(gcd(a,b)>1) return null; const R=`${k}(${lin(a,"x",b)})`;
+        return [`Factorise ${lin(k*a,"x",k*b)}`, R, wr(R,[`${k}(${lin(a,"x",k*b)})`,`${k*a}(${lin(1,"x",b)})`,`${k}(${lin(k*a,"x",b)})`,`${k+1}(${lin(a,"x",b)})`])]; }
+      const x=r(1,10), c=r(1,5), a=c+r(1,5), b=r(1,15), d=(a-c)*x-b; return [`Solve: ${lin(a,"x",-b)} = ${lin(c,"x",d)}`, x, xs(x)]; }),
+    Challenge: gen(20,"8ac",r=>{ const k=r(0,2);
+      if(k===0){ const x=r(3,15), a=r(2,5), b=r(1,6), c=r(1,a-1), d=a*(x-b)-c*x; return [`Solve: ${a}(x − ${b}) = ${lin(c,"x",d)}`, x, xs(x)]; }
+      if(k===1){ const b=r(2,6), c=r(2,9), a=r(1,12), x=b*c-a; return x>0? [`Solve: (x + ${a}) ÷ ${b} = ${c}`, x, xs(x)] : null; }
+      const a=r(2,6), b=r(1,12), q=r(1,9), c=a*q+b, R=`x > ${q}`; return [`Solve: ${a}x + ${b} > ${c}`, R, wr(R,[`x < ${q}`,`x > ${c-b}`,`x ≥ ${q}`])]; })
+  });
+  const TRIP=[[3,4,5],[5,12,13],[8,15,17],[7,24,25],[20,21,29],[9,40,41]];
+  put(8,"Pythagoras' theorem",{
+    Easy: [...loop(1,6,k=>[`A right-angled triangle has shorter sides of ${3*k} cm and ${4*k} cm. How long is the hypotenuse?`, 5*k, [5*k+" cm"]]),
+      ["In a right-angled triangle, the longest side is called the…","hypotenuse","adjacent|opposite|base"],
+      ["Pythagoras' theorem says a² + b² = …","c²","c|2c|ab"],
+      ["Which side of a right-angled triangle is the hypotenuse?","the side opposite the right angle","the shortest side|a side touching the right angle|any side"],
+      ...each([[3,4],[6,8],[5,12],[8,15],[9,12]],([a,b])=>[`What is ${a}² + ${b}²?`, a*a+b*b])],
+    Medium: TRIP.slice(1).map(([a,b,c])=>[1,2,3].map(k=>c*k<=90? [`A right-angled triangle has shorter sides of ${a*k} cm and ${b*k} cm. How long is the hypotenuse?`, c*k, [c*k+" cm"]] : null)).flat().filter(Boolean),
+    Hard: TRIP.map(([a,b,c])=>[1,2,3].map(k=>c*k<=90? [`A right-angled triangle has a hypotenuse of ${c*k} cm and one shorter side of ${(k%2?a:b)*k} cm. How long is the other side?`, (k%2?b:a)*k, [(k%2?b:a)*k+" cm"]] : null)).flat().filter(Boolean),
+    Challenge: [...gen(8,"8pc",r=>{ const a=r(2,12), b=r(a,15), c=Math.sqrt(a*a+b*b); if(Number.isInteger(c) || Math.abs(c*10-Math.floor(c*10)-0.5)<0.01) return null; const s=c.toFixed(1);
+        return [`A right-angled triangle has shorter sides of ${a} cm and ${b} cm. How long is the hypotenuse, to 1 decimal place?`, s, [s+" cm"]]; }),
+      ...each([[6,8,10],[9,12,15],[5,6,8],[7,8,11],[10,24,26],[4,5,6]],([a,b,c])=>yn(`Is a triangle with sides ${a} cm, ${b} cm and ${c} cm right-angled?`, a*a+b*b===c*c)),
+      ...TRIP.slice(0,3).map(([a,b,c])=>[`A ${c} m ladder leans against a wall. Its foot is ${a} m from the wall. How high up the wall does it reach?`, b, [b+" m"]])]
+  });
+  put(8,"Circles, rates and measurement",{
+    Easy: gen(16,"8ce",r=>{
+      if(r(0,1)){ const d=r(2,30); return [`Using π = 3.14, what is the circumference of a circle with diameter ${d} cm?`, D(3.14*d), [D(3.14*d)+" cm"]]; }
+      const q=r(2,20); return [`Using π = 3.14, what is the circumference of a circle with radius ${q} cm?`, D(6.28*q), [D(6.28*q)+" cm"]]; }),
+    Medium: loop(1,15,q=>[`Using π = 3.14, what is the area of a circle with radius ${q} cm, in cm²?`, D(3.14*q*q)]),
+    Hard: [...gen(10,"8ch",r=>{ const k=r(0,2);
+        if(k===0){ const t=r(2,6), s=r(4,11)*10; return [`A car travels ${s*t} km in ${t} hours. What is its average speed in km/h?`, s]; }
+        if(k===1){ const q=r(2,6), p=r(2,9); return [`${q} kg of apples cost $${q*p}. What is the price per kilogram?`, "$"+p, [String(p)]]; }
+        const A=r(6,30), l=r(3,15); return [`A prism has a base area of ${A} cm² and a length of ${l} cm. What is its volume, in cm³?`, A*l]; }),
+      ["Perth is 2 hours behind Sydney (in winter). When it is 3 pm in Sydney, what time is it in Perth?","1 pm","5 pm|2 pm|3 pm"],
+      ["Adelaide is half an hour behind Sydney (in winter). When it is 9:00 am in Sydney, what time is it in Adelaide?","8:30 am","9:30 am|8:00 am|7:00 am"],
+      ["Perth is 2 hours behind Brisbane. When it is 11 am in Perth, what time is it in Brisbane?","1 pm","9 am|12 pm|11 am"],
+      ["A runner covers 12 km in 1.5 hours. What is their average speed in km/h?",8,["8 km/h"]]],
+    Challenge: gen(16,"8cc",r=>{ const k=r(0,3);
+      if(k===0){ const q=r(2,12)*2; return [`Using π = 3.14, what is the area of a semicircle with radius ${q} cm, in cm²?`, D(1.57*q*q)]; }
+      if(k===1){ const l=r(8,20), w=r(6,15), a=r(2,l-3), b=r(2,w-3); return [`A ${l} cm by ${w} cm rectangle has a ${a} cm by ${b} cm rectangle cut out of it. What area is left, in cm²?`, l*w-a*b]; }
+      if(k===2){ const s=pickOf(r,[40,50,60,80,90,100]), t=pickOf(r,[1.5,2,2.5,3]); return [`How many hours does it take to travel ${D(s*t)} km at ${s} km/h?`, D(t), [D(t)+" hours"]]; }
+      const l=r(3,8), w=r(2,6), p=r(20,60); return [`Carpet costs $${p} per square metre. How much does it cost to carpet a ${l} m by ${w} m room?`, "$"+l*w*p, [String(l*w*p)]]; })
+  });
+  put(8,"Rational numbers and percentages",{
+    Easy: gen(20,"8ne",r=>{ const a=r(-12,12), b=r(-9,9); if(!a||!b||(a>0&&b>0)) return null; return r(0,1)? [`${M(a)} × ${B(b)}`, String(a*b)] : [`${M(a*b)} ÷ ${B(b)}`, String(a)]; }),
+    Medium: [...each([2,3,5,7,8,10,12,16,25,36,49,81],n=>{ const q=Number.isInteger(Math.sqrt(n)); return [`Is √${n} rational or irrational?`, q?"rational":"irrational", q?"irrational":"rational"]; }),
+      ["Is π rational or irrational?","irrational","rational"],["Is 0.75 rational or irrational?","rational","irrational"],
+      ...each([[1,3],[3,8],[2,9],[7,20],[5,6],[4,25],[1,7],[9,16]],([a,b])=>{ let d=b; while(d%2===0) d/=2; while(d%5===0) d/=5;
+        return [`Is ${a}/${b} a terminating or a recurring decimal?`, d===1?"terminating":"recurring", d===1?"recurring":"terminating"]; })],
+    Hard: gen(16,"8nh",r=>{ const k=r(0,2), a=r(2,20)*10, p=pickOf(r,[10,20,25,30,40,50]);
+      if(k===0){ const b=a*(100+p)/100; return b%1? null : [`A price rises from $${a} to $${b}. What is the percentage increase?`, p+"%", [String(p)]]; }
+      if(k===1){ const b=a*(100-p)/100; return b%1? null : [`A price falls from $${a} to $${b}. What is the percentage decrease?`, p+"%", [String(p)]]; }
+      const s=a*(100+p)/100; return s%1? null : [`A shop buys a toy for $${a} and sells it for $${s}. What is the profit as a percentage of the cost?`, p+"%", [String(p)]]; }),
+    Challenge: gen(16,"8nc",r=>{ const k=r(0,2);
+      if(k===0){ const a=r(1,5), b=r(2,9), c=r(1,5), d=r(2,9); if(gcd(a,b)>1||gcd(c,d)>1||a>=b||c>=d) return null; return fq(`${a}/${b} × (−${c}/${d})`, -a*c, b*d); }
+      if(k===1){ const a=r(2,9), b=r(2,6), c=r(2,6); return [`(${M(-a)})² − ${b} × ${c}`, String(a*a-b*c)]; }
+      const p=r(2,50)*10; return [`Add 10% GST to $${p}. What is the total price?`, "$"+D(p*1.1), [D(p*1.1)]]; })
+  });
 
-    /* ---- powers and roots (Year 4 and up) ---- */
-    if(y>=4){
-      ["Easy","Hard"].forEach((lvl,li)=>{
-        const top = li===0 ? 10 : (y>=6?15:12);
-        const out=[];
-        for(let n=1;n<=top;n++) out.push([`${n}²`, String(n*n)]);
-        for(let n=1;n<=top;n++) out.push([`√${n*n}`, String(n)]);
-        if(li===1){ for(let n=2;n<=5;n++) out.push([`${n}³`, String(n*n*n)]); }
-        add(lvl, [...YR,"Squares and roots"], cap(mix(out, y*31+70+li), 40));
-      });
-    }
-  }
+  /* =========================== SCIENCE, Years 1 to 8 ===========================
+     Science Understanding strands for each year (biological, earth and space, physical, chemical),
+     mixed within each level and ordered from recall (Easy) to reasoning (Challenge). */
+  Object.entries(GRADE_SCIENCE).forEach(([y,levels])=>put(+y,"Science",levels,30));
+
+  /* =========================== YEAR 9: still being written =========================== */
+  YEAR9_TOPICS.forEach(name=>S.sets.push({id:uid(),name,subject:SUBJ,kind:"prebuilt",path:["Year 9"],uc:true,createdAt:Date.now(),questionIds:[]}));
 }
 
 /* ============ DEEP CONTENT: science variety + language grammar drills ============ */
@@ -2787,27 +3754,28 @@ function buildScienceDepth(){
     foodRole:      ()=>SCI.foodRole.map(x=>[`In a food chain, is ${x[0]} a producer, consumer or decomposer?`, x[1]]),
     forces:        ()=>SCI.forces.map(x=>[`Which force ${x[1]}?`, x[0]]),
     forcesB:       ()=>SCI.forces.map(x=>[`What does the force of ${x[0]} do?`, x[1]]),
-    energy:        ()=>SCI.energy.map(x=>[`What type of energy is stored in ${x[0]}?`, x[1]]),
-    units:         ()=>SCI.units.map(x=>[`How much is ${x[0]}?`, x[1]]),
-    unitsB:        ()=>SCI.units.map(x=>[`${x[1]} is the same as how much?`, x[0]])
+    forcesY4:      ()=>SCI.forces.filter(x=>["gravity","friction","magnetism"].includes(x[0])).flatMap(x=>[[`Which force ${x[1]}?`, x[0]],[`What does the force of ${x[0]} do?`, x[1]]]),
+    energy:        ()=>SCI.energy.map(x=>[`What main type of energy does ${x[0]} have or give out?`, x[1]])
   };
 
-  /* which generators suit which year, and which topic they sit under */
+  /* which generators suit which year (Australian Curriculum v9), and which topic they sit under */
   const PLAN = {
-    1:{ "Living things":["living","classify","habitat","classifyBack"], "Materials":["seeThrough","states","magnetic"], "Our bodies":["organWhich","plantWhich","organJob"] },
-    2:{ "Living things":["living","classify","diet","habitat"], "Materials":["seeThrough","states","magnetic"], "Plants and bodies":["organWhich","organJob","plantWhich","plantJob"] },
-    3:{ "Living things":["classify","diet","habitat","backbone"], "Materials and matter":["states","changes","seeThrough","magnetic"], "Plants and bodies":["plantJob","plantWhich","organJob","organWhich"], "Earth and space":["planetOrderB","planetFact"] },
-    4:{ "Living things":["classify","diet","backbone","habitat","foodRole"], "Materials and matter":["states","changes","conduct","insulator","magnetic"], "Human body":["organJob","organWhich"], "Earth and space":["planetOrder","planetOrderB","planetFact"] },
-    5:{ "Living things":["classify","backbone","foodRole","diet"], "Materials and matter":["states","changes","conduct","seeThrough"], "Forces and energy":["forces","forcesB","energy"], "Earth and space":["planetOrder","planetFact","units"] },
-    6:{ "Living things":["classify","backbone","foodRole","classifyBack"], "Materials and matter":["states","changes","conduct","insulator","seeThrough"], "Forces and energy":["forces","forcesB","energy"], "Human body":["organJob","organWhich"], "Measurement in science":["units","unitsB","planetOrder","planetFact"] }
+    1:{ "Living things and their homes":["habitat","plantWhich","plantJob"] },
+    2:{ "Planets":["planetFact","planetOrderB"] },
+    3:{ "Living things":["living","plantJob","plantWhich"] },
+    4:{ "Food chains":["foodRole","diet"], "Forces and materials":["magnetic","forcesY4"] },
+    5:{ "Light and matter":["seeThrough","states"] },
+    6:{ "Electricity":["conduct","insulator"], "Changes to materials":["changes"], "The solar system":["planetOrder","planetOrderB","planetFact"] },
+    7:{ "Classifying living things":["classify","backbone","classifyBack"], "Forces":["forces","forcesB"] },
+    8:{ "Body systems":["organJob","organWhich","plantJob","plantWhich"], "Energy and particles":["energy","states"] }
   };
-  for(let y=1;y<=6;y++){
+  for(let y=1;y<=8;y++){
     Object.entries(PLAN[y]).forEach(([topic,gens],ti)=>{
       let cards=[];
       gens.forEach(g=>{ cards=cards.concat(gen[g]()); });
       // remove duplicates, then shuffle deterministically
       const seen=new Set(); cards=cards.filter(c=>{ const k=c[0]; if(seen.has(k)) return false; seen.add(k); return true; });
-      cards=seededPick(cards, cards.length, y*137+ti*17);
+      cards=seededPick(cards, Math.min(cards.length,50), y*137+ti*17);
       add(topic, ["Year "+y, "Deep practice"], cards);
     });
   }
@@ -3376,9 +4344,9 @@ function buildOrderingSets(){
     }
     if(y>=3){
       rows.push(["Put these fractions in order, smallest first.", ["1/8","1/4","1/2","3/4"]]);
-      rows.push(["Put these in order, smallest first.", ["0.1","0.25","0.5","0.75"]]);
-      rows.push(["Put these in order, smallest first.", ["10%","25%","50%","100%"]]);
     }
+    if(y>=4) rows.push(["Put these in order, smallest first.", ["0.1","0.25","0.5","0.75"]]);
+    if(y>=5) rows.push(["Put these in order, smallest first.", ["10%","25%","50%","100%"]]);
     if(y>=4){
       rows.push(["Put these lengths in order, shortest first.", ["1 mm","1 cm","1 m","1 km"]]);
       rows.push(["Put these masses in order, lightest first.", ["1 g","100 g","1 kg","1 tonne"]]);
@@ -3557,9 +4525,46 @@ function slashParts(a){
 }
 /* strict: in German, Spanish and French an ending is grammar (dice / dices, il / ils), so it is not let off as a plural */
 const STRICT_ENDINGS = new Set(["German","Spanish","French"]);
+/* Numbers, money, fractions and clock times are marked exactly. "4.7" is not "47", "3/5" is not "3/4",
+   and a near miss is wrong rather than a typo. Spacing, units, "x =", "$", "−" and thousands commas are forgiven. */
+const NUM_UNITS=/(cm²|cm³|m²|m³|km\/h|mm|cm|km|kg|ml|°c|°|%|m|g|l|n|units?|degrees?|hours?|minutes?|mins?|seconds?|cents?|c)$/;
+function numValue(s){
+  let t=String(s==null?"":s).trim().toLowerCase().replace(/[−–]/g,"-").replace(/\s+/g,"").replace(/^x=/,"");
+  t=t.replace(NUM_UNITS,"");
+  const m=t.match(/^(-?)\$?(-?)(\d{1,3}(?:,\d{3})+|\d*)(\.\d+)?$/);
+  if(!m || (!m[3] && !m[4])) return null;
+  return parseFloat((m[1]||m[2]?"-":"")+(m[3]||"0").replace(/,/g,"")+(m[4]||""));
+}
+function fracKey(s){
+  const t=String(s==null?"":s).trim().toLowerCase().replace(/[−–]/g,"-").replace(/^x\s*=\s*/,"").replace(/\s*\/\s*/g,"/").replace(/\s+/g," ");
+  return /^-?(\d+ )?\d+\/\d+$/.test(t) ? t : null;
+}
+function timeKey(s){
+  const m=String(s==null?"":s).trim().toLowerCase().match(/^(\d{1,2})[:.](\d{2})\s*(a\.?m\.?|p\.?m\.?)?$/);
+  return m ? {hm:(+m[1])+":"+m[2], ap:m[3]?m[3][0]:""} : null;
+}
+function exactMaths(typed, cands){
+  const main=cands[0];
+  const ck=cands.map(timeKey).filter(Boolean), tk=timeKey(typed);
+  if(timeKey(main) && /:/.test(main)){
+    if(tk) return ck.some(c=>c.hm===tk.hm && (!c.ap || c.ap===tk.ap)) ? "right" : "wrong";
+    const digits=String(typed).replace(/\s+/g,"");
+    if(/^\d{3,4}$/.test(digits)) return cands.some(c=>String(c).replace(/\D/g,"")===digits) ? "right" : "wrong";   // "415" for 4:15
+  }
+  const fk=cands.map(fracKey).filter(Boolean), tf=fracKey(typed);
+  if(fracKey(main) && tf) return fk.includes(tf) ? "right" : "wrong";
+  const nv=cands.map(numValue).filter(v=>v!=null), tv=numValue(typed);
+  if(tv!=null && nv.length){
+    if(nv.some(v=>Math.abs(v-tv)<1e-9)) return "right";
+    if(numValue(main)!=null) return "wrong";
+  }
+  return null;
+}
 function gradeAnswer(typed, answer, alts, strict){
   if(norm(answer)==="") return "right";
   if(norm(typed)==="") return "wrong";
+  const exact=exactMaths(typed, [answer, ...(alts||[])]);
+  if(exact) return exact;
   const extra = scriptAlternatives(answer);
   if(extra.length){
     const t = plainLatin(norm(typed)), tFlat = t.replace(/[\s'’-]/g,"");
@@ -3835,6 +4840,7 @@ async function renderAdmin(){
   const fb = await loadFeedback();
   adminStats = await loadStats();
   adminAiLog = await loadAiLog();
+  adminExplainLog = await loadExplainLog();
   if(view!=="admin"){ stopTipRotation(); return; }
   stopTipRotation();
   document.getElementById("main").innerHTML = viewAdmin(rows, fb);
@@ -3891,7 +4897,8 @@ function viewAdmin(rows, fb){
       <div class="rvhead"><span class="rvq">${esc(f.message||"")}</span></div>
       <div class="rvopts"><div class="rvopt">${esc(f.email||"anonymous")} · ${relTime(f.date)}</div></div>
     </div>`).join("")}</div>` : `<div class="empty"><h3>No feedback yet</h3><p>Messages sent from the Feedback button appear here.</p></div>`}
-  ${aiLogPanel()}`;
+  ${aiLogPanel()}
+  ${explainLogPanel()}`;
 }
 /* Admin: what people asked the AI card maker for (last 7 days), so anything
    unsuitable can be spotted and the account banned. Flagged = the AI refused it. */
@@ -3921,6 +4928,74 @@ function aiLogPanel(){
       </div>`).join("")}</div>`;
 }
 
+/* Admin: "Explain my answer" requests (last 7 days). Cards the AI thinks have a wrong
+   answer come first so they can be fixed. Students' own answers are never stored. */
+let adminExplainLog = null;
+async function loadExplainLog(){
+  try{
+    const res=await fetch(EXPLAIN_API,{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({action:"list", password: adminPassword||""})});
+    const d=await res.json();
+    if(d&&d.ok&&Array.isArray(d.requests)) return d.requests;
+  }catch(e){}
+  return null;
+}
+function explainLogPanel(){
+  const head=`<div class="head" style="margin-top:34px"><div class="eyebrow">Explain my answer</div><h1>Cards people asked about</h1>
+    <p>Last 7 days. <b>Check card</b> means the AI thinks the stored answer is wrong. <b>Flagged</b> means it refused.</p></div>`;
+  if(!adminExplainLog) return head+`<div class="note">Not available yet. It appears once the <b>explain</b> function is deployed and you're signed in as admin.</div>`;
+  if(!adminExplainLog.length) return head+`<div class="empty"><h3>No explanations yet</h3><p>Cards people ask about appear here.</p></div>`;
+  const bad=adminExplainLog.filter(r=>r.cardMayBeWrong), flagged=adminExplainLog.filter(r=>r.flagged).length;
+  const rows=[...bad, ...adminExplainLog.filter(r=>!r.cardMayBeWrong)].slice(0,100);
+  return head+`<div class="strip"><div class="stat"><div class="k">Explanations</div><div class="v">${adminExplainLog.length}</div></div>
+      <div class="stat"><div class="k">Free / guest</div><div class="v">${adminExplainLog.filter(r=>r.kind==="free"||r.kind==="guest").length}</div></div>
+      <div class="stat"><div class="k">Check card</div><div class="v" style="color:${bad.length?'var(--bad)':'inherit'}">${bad.length}</div></div>
+      <div class="stat"><div class="k">Flagged</div><div class="v">${flagged}</div></div></div>
+    <div class="reviewlist">${rows.map(r=>`
+      <div class="reviewitem"${r.cardMayBeWrong||r.flagged?' style="border-color:var(--bad)"':''}>
+        <div class="rvhead"><span class="rvq">${r.cardMayBeWrong?'<b style="color:var(--bad)">Check card · </b>':''}${r.flagged?'<b style="color:var(--bad)">Flagged · </b>':''}${esc(r.question||"")}</span></div>
+        <div class="rvopts"><div class="rvopt">Answer on card: ${esc(r.correct||"")} · ${esc(r.level||r.subject||"")} · ${esc(r.kind||"")} · ${relTime(r.at)}</div></div>
+      </div>`).join("")}</div>`;
+}
+
+
+/* ---- Your year: pick once, then Home shows that year's Grade Sets topics ---- */
+/* remembered on the device too, so a guest (whose progress isn't saved) isn't asked every visit */
+function setYear(y){
+  S.year = (y===0) ? 0 : (y || null); save();
+  try{ if(S.year==null) localStorage.removeItem("ee_year"); else localStorage.setItem("ee_year", String(S.year)); }catch(e){}
+  render();
+  if(y && !yearReady(y)) toast("Year "+y+" sets are still being built. Year 8 is ready to try.");
+}
+function openYearTopic(y, topic){ libFilter="Grade Sets"; libSearch=""; libPath=topic?["Year "+y, topic]:["Year "+y]; go("library"); }
+function yearPanel(){
+  if(S.year==null){ try{ const v=localStorage.getItem("ee_year"); if(v!=null && /^\d$/.test(v)) S.year=+v; }catch(e){} }
+  if(S.year===0) return "";                                     // chose "not at school"
+  if(!S.year){
+    return `<div class="yearpick">
+      <div><b>What year are you in?</b><span>We'll put your year's maths and science up front, from Easy to Challenge.</span></div>
+      <div class="yearbtns">${YEARS.map(y=>`<button class="yearbtn" onclick="setYear(${y})">${y}${y===9?'<i>soon</i>':''}</button>`).join("")}
+        <button class="linkbtn" onclick="setYear(0)">Not at school</button></div>
+    </div>`;
+  }
+  const y=S.year;
+  const sets=S.sets.filter(s=>s.subject==="Grade Sets" && (s.path||[])[0]==="Year "+y);
+  const head=`<div class="sechead"><h2>${topicIcon("Year "+y)} Your year: Year ${y}</h2>
+      <span><button class="linkbtn" onclick="setYear(null)">Change year</button></span></div>`;
+  if(!yearReady(y)){
+    return head+`<div class="yearpick"><div><b>🚧 Year ${y} is in development</b>
+      <span>${sets.length} topics are on the way: ${sets.slice(0,4).map(s=>esc(s.name)).join(", ")} and more. Year 8 sets are ready now if you'd like a head start.</span></div>
+      <div class="yearbtns"><button class="btn sm" onclick="openYearTopic(8)">Try Year 8</button></div></div>`;
+  }
+  const topics=[...new Set(sets.map(s=>s.path[1]).filter(Boolean))];
+  return head+`<div class="folders yeartopics">${topics.map(t=>{
+      const ts=sets.filter(s=>s.path[1]===t), studied=ts.filter(s=>setStats(s.id).count>0).length;
+      return `<button class="folder" onclick='openYearTopic(${y},${esc(JSON.stringify(t))})'>
+        <div class="fic">${topicIcon(t)}</div><div class="fnm">${esc(t)}</div>
+        <div class="fct">${ts.length} levels${studied?` · ${studied} studied`:""}</div></button>`;
+    }).join("")}</div>`;
+}
+
 /* ============================ HOME ============================ */
 function viewHome(){
   const done = S.sets
@@ -3945,11 +5020,12 @@ function viewHome(){
 
   let cards;
   if(isNew){
-    cards = `<div class="sechead"><h2>Pick a subject to start</h2><span>Every set has free questions. No card needed.</span></div>${subjTiles}`;
+    cards = `${yearPanel()}<div class="sechead"${S.year?' style="margin-top:30px"':''}><h2>${S.year?"Or pick a subject":"Pick a subject to start"}</h2><span>Every set has free questions. No card needed.</span></div>${subjTiles}`;
   } else {
     const recent = done.slice(0,6);
     cards = `<div class="sechead"><h2>Continue studying</h2>${done.length>6?`<button class="linkbtn" onclick="go('progress')">All ${done.length} studied sets →</button>`:""}</div>
       <div class="grid">${recent.map(({s,st})=>setCard(s,st,true)).join("")}</div>
+      <div style="margin-top:30px">${yearPanel()}</div>
       <div class="sechead" style="margin-top:30px"><h2>Explore a subject</h2></div>${subjTiles}`;
   }
   const streak = computeStreak();
@@ -4000,9 +5076,12 @@ function setCard(s, st, showStudy){
   const n = s.questionIds.length;
   return `<div class="card" style="--sc:${fg}">
     <div class="top">
-      <h3>${SUBJECT_ICON[s.subject]?SUBJECT_ICON[s.subject]+" ":""}${esc(s.name)}</h3>
-      <span class="chip" style="background:${bg};color:${fg}">${esc(s.subject)}</span>
+      ${isLevelSet(s) && s.path.length>1
+        ? `<h3>${topicIcon(s.path[s.path.length-1])} ${esc(s.path[s.path.length-1])}</h3>${levelChip(s)}`
+        : `<h3>${SUBJECT_ICON[s.subject]?SUBJECT_ICON[s.subject]+" ":""}${esc(s.name)}</h3>
+           <span class="chip" style="background:${bg};color:${fg}">${esc(s.subject)}</span>`}
     </div>
+    ${(s.path&&s.path.length) ? `<div class="cpath">${esc(s.subject)} › ${(isLevelSet(s)?s.path.slice(0,-1):s.path).map(esc).join(" › ")}</div>` : ""}
     <div class="meta">
       <span>${n} question${n!==1?"s":""}</span>
       ${st.last!=null?`<span>Last <b class="big" style="color:${pctColor(st.last)}">${st.last}%</b></span>`:`<span>Not studied</span>`}
@@ -4043,16 +5122,19 @@ function searchSets(list, q){
 function topicBrowser(list){
   const depth=libPath.length;
   const inPath = s => { const p=s.path||[]; return libPath.every((seg,i)=>p[i]===seg); };
-  const leaves = list.filter(s=>{ const p=s.path||[]; return p.length===depth && inPath(s); });
+  const leaves = list.filter(s=>{ const p=s.path||[]; return p.length===depth && inPath(s); })
+    .sort((a,b)=> (isLevelSet(a)&&isLevelSet(b)) ? LEVEL_RANK[a.name]-LEVEL_RANK[b.name] : 0);
   const childMap={};
-  list.forEach(s=>{ const p=s.path||[]; if(p.length>depth && inPath(s)){ const k=p[depth]; childMap[k]=(childMap[k]||0)+1; } });
-  const children=Object.keys(childMap).sort();
+  const childReady={};
+  list.forEach(s=>{ const p=s.path||[]; if(p.length>depth && inPath(s)){ const k=p[depth]; childMap[k]=(childMap[k]||0)+1; if(!s.uc) childReady[k]=true; } });
+  const children=Object.keys(childMap).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
   const crumb=`<div class="crumb"><button onclick="libPath=[];render()">${esc(libFilter)}</button>${
     libPath.map((seg,i)=>` <span>›</span> <button onclick="libPath=libPath.slice(0,${i+1});render()">${esc(seg)}</button>`).join("")}</div>`;
   const folders = children.length ? `<div class="folders">${children.map(c=>
     `<button class="folder" onclick='libPath=[...libPath,${JSON.stringify(c)}];render()'>
       <div class="fic">${topicIcon(c)}</div>
-      <div class="fnm">${esc(c)}</div><div class="fct">${childMap[c]} set${childMap[c]!==1?"s":""}</div></button>`).join("")}</div>` : "";
+      <div class="fnm">${esc(c)}${depth===0 && S.year && c==="Year "+S.year ? ` <span class="youryear">Your year</span>` : ""}</div>
+      <div class="fct">${childReady[c] ? `${childMap[c]} set${childMap[c]!==1?"s":""}` : "🚧 In development"}</div></button>`).join("")}</div>` : "";
   const sets = leaves.length ? `<div class="grid" style="margin-top:${children.length?"18px":"0"}">${leaves.map(s=>libCard(s)).join("")}</div>` : "";
   if(!children.length && !leaves.length) return crumb+`<div class="empty"><h3>Nothing in this topic yet</h3></div>`;
   return crumb+folders+sets;
@@ -4122,7 +5204,8 @@ function libCard(s, qMatch){
   const locked = !isPremium() && tier==="locked"; // whether it is blocked for this person
   return `<div class="card${tier==="locked"?" premtier":tier==="partial"?" parttier":""}" style="--sc:${fg}">
     <div class="top"><h3>${leafIcon} ${edt(s.name, `data-setid="${s.id}"`)}</h3>
-      ${tier==="locked" ? `<span class="chip premchip">✦ PREMIUM</span>`
+      ${isLevelSet(s) ? `<span class="chips">${levelChip(s)}${tier==="locked"?`<span class="chip premchip" title="Challenge levels come with Premium">✦</span>`:""}</span>`
+        : tier==="locked" ? `<span class="chip premchip">✦ PREMIUM</span>`
         : tier==="partial" ? `<span class="chip partchip" title="A question or two need Premium">✦ Mostly free</span>`
         : `<span class="chip" style="background:${bg};color:${fg}">${esc(s.subject)}</span>`}</div>
     <div class="cpath">${trail}${qMatch?` · <b style="color:var(--accent)">${qMatch} matching</b>`:""}</div>
@@ -4633,6 +5716,7 @@ function viewPlayer(){
       ${play.soClose?`<div class="soclose">So close! You used a hint on this one before. It will come round again.</div>`:""}
       ${hasAnswer ? playerInput(q, editable) : ""}
       ${feedback}
+      ${hasAnswer && (r==="right"||r==="wrong"||r==="hint") ? explainBlock() : ""}
       <div class="row" style="margin-top:18px">${action}</div>
       ${banner}
     </div></div>`;
@@ -4865,7 +5949,7 @@ function useHint(){
 function nextQ(neutral){
   if(neutral) play.correct++;
   play.answered=(play.answered||0)+1;
-  play.result=null; play.typed=""; play.choice=null; play.orderArr=null; play.picks=null; play.pairs=null; play.pool=null; play.matchSel=null; play.chipSel=null; play.doubled=false; play.soClose=false;
+  play.result=null; play.typed=""; play.choice=null; play.orderArr=null; play.picks=null; play.pairs=null; play.pool=null; play.matchSel=null; play.chipSel=null; play.doubled=false; play.soClose=false; play.explain=null;
   play.i++;
   if(play.i>=play.qs.length){ finishPlay(); return; }
   if(advancePastLocked()) return;
@@ -4877,7 +5961,7 @@ function quitSession(){
   play=null; go(back);
 }
 function skipLocked(){
-  play.result=null; play.typed=""; play.doubled=false; play.soClose=false;
+  play.result=null; play.typed=""; play.doubled=false; play.soClose=false; play.explain=null;
   play.i++;
   if(play.i>=play.qs.length){ finishPlay(); }
   else { play.phase="ask"; render(); }
@@ -5423,18 +6507,106 @@ const AI_ERRORS = {
   failed: "Couldn't make cards that time. Try rephrasing the topic.",
   offline: "Couldn't reach the AI card maker. Check your internet connection and try again."
 };
-function aiConsentScreen(){
+
+/* ---- Explain my answer: after a card is marked, Claude explains it.
+   Everyone gets 2 free a day; Premium gets up to 100. The server counts them. ---- */
+const EXPLAIN_API = "/.netlify/functions/explain";
+const EXPLAIN_FREE = 2;
+const EXPLAIN_ERRORS = {
+  daily_limit_free: "You've used today's 2 free explanations. They come back after midnight (Sydney time), or Premium gives you up to 100 a day.",
+  daily_limit: "You've reached today's limit for explanations. More are available after midnight (Sydney time).",
+  restricted: "This account can't use AI explanations.",
+  busy: "The explainer is busy right now. Please try again in a minute.",
+  unsuitable: "The explainer can't help with this card. That didn't use up one of your tries.",
+  not_configured: "Explanations aren't switched on yet. Please check back soon.",
+  no_credit: "Explanations are paused right now. Please check back soon.",
+  bad_request: "This card can't be explained.",
+  failed: "Couldn't explain that one. Please try again.",
+  offline: "Couldn't reach the explainer. Check your internet connection and try again."
+};
+const sydneyDay = () => new Date().toLocaleDateString("en-CA",{timeZone:"Australia/Sydney"});
+function explainPaid(){ return !!(profile && (profile.admin || (S.premium && S.premium.active && S.premium.source==="stripe"))); }
+function explainLeftToday(){
+  let e=S.explainUse; if(!e){ try{ e=JSON.parse(localStorage.getItem("ee_explain")||"null"); }catch(x){} }
+  return e && e.day===sydneyDay() ? e.left : null;
+}
+function studentAnswerText(q){
+  if(q.type==="mc"||q.type==="tf") return play.choice!=null ? String(q.opts[play.choice]) : "";
+  if(q.type==="multi") return (play.picks||[]).map(i=>q.opts[i]).join(", ");
+  if(q.type==="order") return (play.orderArr||[]).join(", ");
+  if(q.type==="match"){ const p=play.pairs||{}; return q.mL.map((l,li)=>l+" → "+((play.pool&&play.pool[p[li]]&&play.pool[p[li]].t)||"?")).join("; "); }
+  return play.typed||"";
+}
+function correctAnswerText(q){
+  if(q.type==="mc"||q.type==="tf") return String(q.opts[q.a]);
+  if(q.type==="multi") return q.a.map(i=>q.opts[i]).join(", ");
+  if(q.type==="order") return q.order.join(", ");
+  if(q.type==="match") return q.mL.map((l,li)=>l+" → "+q.mR[li]).join("; ");
+  return q.answer||"";
+}
+/* where the card lives, e.g. "Grade Sets › Year 5 › Fractions › Hard", so the AI pitches it at that year */
+function explainLevel(q){
+  let set = play && play.set && play.set.questionIds && play.set.questionIds.includes(q.id) ? play.set : null;
+  if(!set) set = S.sets.find(x=>x.questionIds && x.questionIds.includes(q.id));
+  return set ? [set.subject, ...(set.path||[]), set.name].filter(Boolean).join(" › ") : "";
+}
+function explainBlock(){
+  const ex = play.explain || {};
+  if(ex.state==="done") return `<div class="explainbox">
+      <div class="explainhead">💡 Why? <span class="aitag">Written by AI · it can make mistakes</span></div>
+      <div class="explaintext">${esc(ex.text)}</div>
+      ${ex.cardWrong?`<div class="explainflag">The AI thinks this card's answer might be wrong. We've noted it so we can check the card.</div>`:""}
+    </div>`;
+  if(ex.state==="loading") return `<div class="explainbox loading"><span class="spin"></span> Thinking about your answer…</div>`;
+  const paid = explainPaid(), left = explainLeftToday();
+  const n = left==null ? EXPLAIN_FREE : left;
+  const note = paid ? "" : n===0 ? "No free explanations left today" : `${n} free left today`;
+  return `${ex.state==="error"?`<div class="explainerr">${esc(ex.msg)}${ex.upgrade?` <button class="btn prem sm" onclick="openUpgrade()">See Premium</button>`:""}</div>`:""}
+    <div class="explainrow"><button class="btn ghost sm explainbtn" onclick="explainAnswer()" ${!paid&&n===0?"disabled":""}>💡 Explain my answer</button>${note?`<span class="explainnote">${note}</span>`:""}</div>`;
+}
+async function explainAnswer(){
+  if(!play) return;
+  const q = play.qs[play.i]; if(!q) return;
+  if(!S.aiConsent){ aiConsentScreen(explainAnswer); return; }
+  const at = play.i;
+  play.explain = {state:"loading"}; render();
+  let d=null, err="";
+  try{
+    const res = await fetch(EXPLAIN_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+      action:"explain", email:(profile && !profile.guest && profile.email)||"", deviceId:getDeviceId(), premium:explainPaid(),
+      password:(profile && profile.admin)?(adminPassword||""):"",
+      subject:q.subject||"", level:explainLevel(q), question:q.prompt||"", correct:correctAnswerText(q),
+      alts:(!q.type || q.type==="typed") ? (q.alt||[]) : [], studentAnswer:studentAnswerText(q),
+      result: play.result==="hint" ? "revealed" : play.result })});
+    try{ d = await res.json(); }catch(e){}
+    if(!d) err = res.status===404 ? "not_configured" : "busy";
+  }catch(e){ err = "offline"; }
+  if(d && d.left!=null){ S.explainUse = {day:sydneyDay(), left:d.left}; save(); try{ localStorage.setItem("ee_explain", JSON.stringify(S.explainUse)); }catch(e){} }
+  if(!play || play.i!==at) return;                       // moved on while waiting
+  if(d && d.ok){ play.explain = {state:"done", text:d.explanation, cardWrong:!!d.cardMayBeWrong}; render(); return; }
+  err = err || (d && d.error) || "failed";
+  const free = !(d && d.paid) && !explainPaid();
+  play.explain = {state:"error", upgrade: err==="daily_limit" && free,
+    msg: err==="daily_limit" ? (free ? EXPLAIN_ERRORS.daily_limit_free : EXPLAIN_ERRORS.daily_limit) : (EXPLAIN_ERRORS[err] || EXPLAIN_ERRORS.failed)};
+  render();
+}
+let aiAfterConsent = null;
+function aiConsentScreen(next){
+  aiAfterConsent = typeof next==="function" ? next : null;
   const el=document.getElementById("focusPop"); if(!el) return;
   el.innerHTML=`<div class="focusbg"><div class="focuscard">
     <div class="focusemoji">✷</div>
-    <h2 style="font-size:22px;margin:6px 0 4px">Before you use AI cards</h2>
-    <p style="color:var(--muted);font-size:14px;margin:0 0 10px">These cards are written by <b>Claude</b>, an AI made by Anthropic, not by a person. AI can make mistakes, so check the answers against your notes or textbook.</p>
-    <p style="color:var(--muted);font-size:14px;margin:0 0 18px">Only type a study topic, never personal details. Your topic is sent to Anthropic to write the cards, and kept on our server for 30 days so we can keep the tool safe.</p>
+    <h2 style="font-size:22px;margin:6px 0 4px">Before you use AI</h2>
+    <p style="color:var(--muted);font-size:14px;margin:0 0 10px">AI cards and answer explanations are written by <b>Claude</b>, an AI made by Anthropic, not by a person. AI can make mistakes, so check against your notes or textbook.</p>
+    <p style="color:var(--muted);font-size:14px;margin:0 0 18px">Only type study material, never personal details. What you send (a topic, or a question and your answer) goes to Anthropic to write the reply. The topic or question is kept on our server for 30 days so we can keep the tool safe.</p>
     <button class="btn wide" onclick="aiConsentYes()">I'm 18 or over, or a parent or carer has said yes</button>
     <button class="btn ghost wide" style="margin-top:8px" onclick="document.getElementById('focusPop').innerHTML=''">Not now</button>
   </div></div>`;
 }
-function aiConsentYes(){ S.aiConsent=Date.now(); save(); document.getElementById("focusPop").innerHTML=""; runAI(); }
+function aiConsentYes(){
+  S.aiConsent=Date.now(); save(); document.getElementById("focusPop").innerHTML="";
+  const next=aiAfterConsent; aiAfterConsent=null; next ? next() : runAI();
+}
 async function aiCall(extra){
   let res;
   try{
