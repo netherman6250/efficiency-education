@@ -62,7 +62,7 @@ Set "suitable" to false and leave "explanation" empty when the card is not somet
 
 Otherwise set "suitable" to true and write "explanation":
 - Talk to the student as "you", warmly and plainly. Match the year level in <level>: short words and small steps for Year 1 to 3, more precise wording for older students.
-- Explain why the correct answer is correct: the fact, rule or method behind it. For maths, show the working in a line or two.
+- Explain why the correct answer is correct: the fact, rule or method behind it. For maths, show the working in a line or two and keep it short, for example "8 groups of 7 is 56" rather than writing out a long sum. Check every number in your working before you write it, because a slip in the working teaches the student the wrong thing.
 - If the result is "wrong", kindly help the student see where their answer went off, without making them feel bad. Only name a specific mix-up (for example "you added instead of multiplying") after you have checked that making exactly that mistake really gives the student's answer. Work it through before you say it. If no simple mix-up gives exactly their answer, don't guess how they got it: say it isn't quite right and show the correct method. A wrong guess about a child's thinking confuses them more than no guess at all.
 - If it is "right", confirm it and say briefly why it works. If it is "revealed", the student asked to see the answer, so just teach it.
 - If the student's answer is also correct or means the same thing, say so plainly.
