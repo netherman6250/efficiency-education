@@ -529,31 +529,39 @@
   }
 
 
-  /* ---------- working-out scratchpad ---------- */
-  .workpanel{margin-top:18px;border:1px solid var(--line);border-radius:14px;background:var(--paper);overflow:hidden}
-  .workpanel summary{cursor:pointer;padding:12px 16px;font-size:13.5px;font-weight:600;color:var(--ink);list-style:none;display:flex;align-items:center;gap:8px}
-  .workpanel summary::-webkit-details-marker{display:none}
-  .workpanel summary:hover{background:var(--accent-soft)}
+  /* ---------- working-out pad ---------- */
+  .wpad{margin:16px 0 6px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
+  .wpad-head{display:flex;align-items:center;gap:10px;width:100%;padding:11px 16px;background:none;border:0;border-radius:14px;
+    font:600 14px Inter,system-ui,sans-serif;color:var(--ink);cursor:pointer;text-align:left}
+  .wpad-head:hover{background:var(--accent-soft)}
+  .wpad-sub{font-weight:500;font-size:12.5px;color:var(--muted)}
+  .wpad-chev{margin-left:auto;color:var(--muted);transition:transform .15s}
+  .wpad.open .wpad-chev{transform:rotate(180deg)}
+  .wpad-body{display:none;padding:2px 0 2px}
+  .wpad.open .wpad-body{display:block}
   .workdot{width:7px;height:7px;border-radius:50%;background:var(--good)}
-  .worktabs{display:flex;gap:6px;padding:0 14px 10px}
-  .worktab{padding:7px 14px;border-radius:9px;font-size:13px;font-weight:600;color:var(--muted);background:var(--card);border:1px solid var(--line)}
-  .worktab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-  .drawtools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:0 14px 10px}
-  .swatch{width:26px;height:26px;border-radius:50%;border:2px solid transparent;box-shadow:0 0 0 1px var(--line);transition:.12s}
+  .workdot[hidden]{display:none}
+  .wpad-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:4px 14px 10px}
+  .wtool{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 10px;border-radius:9px;border:1px solid var(--line);
+    background:var(--card);font:600 13px Inter,system-ui,sans-serif;color:var(--muted);cursor:pointer}
+  .wtool:hover{border-color:var(--accent);color:var(--accent)}
+  .wtool.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .wsep{width:1px;height:22px;background:var(--line);margin:0 2px}
+  .swatch{width:24px;height:24px;border-radius:50%;border:2px solid transparent;box-shadow:0 0 0 1px var(--line);transition:.12s;cursor:pointer}
   .swatch.on{border-color:#fff;box-shadow:0 0 0 2.5px var(--accent);transform:scale(1.1)}
-  .tbtn{padding:5px 11px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:12.5px;font-weight:600;color:var(--muted)}
-  .tbtn:hover{border-color:var(--accent);color:var(--accent)}
-  .tbtn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
-  .sizewrap{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);font-weight:600}
-  .sizewrap input{width:70px;accent-color:var(--accent)}
-  .workcanvas{display:block;width:calc(100% - 28px);margin:0 14px;background:#fff;border:1px solid var(--line);border-radius:10px;cursor:crosshair;
-    background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
-    background-size:24px 24px;background-position:-1px -1px;touch-action:none}
-  .workhint{font-size:11.5px;color:var(--muted);padding:8px 16px 14px}
-  .worktext{width:calc(100% - 28px);margin:0 14px;min-height:120px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;
-    font-size:14.5px;line-height:1.6;resize:vertical;outline:none;background:#fff;font-family:Inter,system-ui,sans-serif}
-  .worktext:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
-  .workpanel .symbar{padding:10px 14px 14px}
+  .wpad-syms{display:flex;flex-wrap:wrap;gap:5px;padding:0 14px 10px}
+  .wpad-syms[hidden]{display:none}
+  .wpad-area{position:relative;margin:0 14px;height:280px;min-height:150px;max-height:85vh;border:1px solid var(--line);border-radius:10px;
+    background:#fff;overflow:hidden;resize:vertical;touch-action:none}
+  .wpad-area.grid{background-image:linear-gradient(#e3e6f0 1px,transparent 1px),linear-gradient(90deg,#e3e6f0 1px,transparent 1px);background-size:24px 24px}
+  .wpad-area canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}
+  .wpad-area[data-tool=text] canvas,.wpad-area[data-tool=num] canvas{cursor:text}
+  .wpad-area[data-tool=eraser] canvas{cursor:cell}
+  .wpad-input{position:absolute;height:24px;margin:0;padding:0 3px;border:1.5px dashed var(--accent);border-radius:6px;outline:none;
+    background:rgba(255,255,255,.88);font:500 16px Inter,system-ui,sans-serif;line-height:21px;z-index:2}
+  .wpad-input.num{padding:0 0 0 calc((24px - 1ch) / 2);border-radius:3px;font:600 18px "Space Mono",ui-monospace,monospace;letter-spacing:calc(24px - 1ch)}
+  .workhint{font-size:11.5px;color:var(--muted);padding:8px 16px 12px}
+  @media (max-width:560px){ .wtool span,.wpad-sub{display:none} .wtool{padding:0 9px} }
 
 
   /* ---------- loading screens & tips ---------- */
@@ -4699,10 +4707,10 @@ function render(){
   else if(view==="progress") m.innerHTML = viewProgress();
   else if(view==="setup") m.innerHTML = viewSetup();
   else if(view==="create") { m.innerHTML = viewCreate(); wireCreate(); }
-  else if(view==="player") { m.innerHTML = viewPlayer(); wirePlayer(); wirePlayOrder(); }
+  else if(view==="player") { m.innerHTML = viewPlayer(); wirePlayer(); wirePlayOrder(); wireWorkPad(); }
   else if(view==="tests") m.innerHTML = viewTests();
   else if(view==="testintro") m.innerHTML = viewTestIntro();
-  else if(view==="exam") { m.innerHTML = viewExam(); if(exam && !exam.submitted){ startExamTimer(); wireWorkCanvas(); wireOrderDrag(); } }
+  else if(view==="exam") { m.innerHTML = viewExam(); if(exam && !exam.submitted){ startExamTimer(); wireWorkPad(); wireOrderDrag(); } }
   else if(view==="testresult") m.innerHTML = viewTestResult();
   else if(view==="testreview") m.innerHTML = viewTestReview();
   else if(view==="comparison") m.innerHTML = viewComparison();
@@ -5714,6 +5722,7 @@ function viewPlayer(){
              ${(q.speak || q.subject==="Maths" || q.subject==="Science") ? `<button class="audiobtn" aria-label="Hear it" onclick="speakFor(play.qs[${i}])" title="Hear it">🔊</button>` : ""}
            </div>`}
       ${play.soClose?`<div class="soclose">So close! You used a hint on this one before. It will come round again.</div>`:""}
+      ${q.listen ? "" : workPad()}
       ${hasAnswer ? playerInput(q, editable) : ""}
       ${feedback}
       ${hasAnswer && (r==="right"||r==="wrong"||r==="hint") ? explainBlock() : ""}
@@ -7215,119 +7224,268 @@ function examAnswer(idx){ saveWorking(); exam.answers[exam.i]=idx; sfx("click");
 function examGo(i){ saveWorking(); exam.i=Math.max(0,Math.min(exam.items.length-1,i)); render(); }
 function examFlag(){ saveWorking(); exam.flags[exam.i]=!exam.flags[exam.i]; render(); }
 
-/* ---------- working-out scratchpad ---------- */
-let workTab = "draw";          // "draw" | "notes"
-let penColor = "#1b2140", penSize = 3, eraser = false;
-const PEN_COLORS = ["#1b2140","#4f4fe0","#0f9d76","#d24b56","#e79a2b"];
-function workFor(i){
-  exam.working = exam.working || {};
-  if(!exam.working[i]) exam.working[i] = {img:null, text:"", undo:[]};
-  return exam.working[i];
+/* ---------- working-out pad (study sessions and Tests) ----------
+   One pad per question: pen, eraser, typed notes and numbers that sit one digit per
+   square so columns line up. Everything is kept as a list of steps rather than a
+   picture, so Undo goes back one step at a time and the pad redraws sharply after the
+   page re-renders or the pad is resized. Nothing on the pad is saved or marked. */
+const WORK_GRID = 24;
+const WORK_COLORS = ["#1b2140","#4f4fe0","#d24b56","#0f9d76"];
+const WORK_COLOR_NAMES = {"#1b2140":"Black","#4f4fe0":"Blue","#d24b56":"Red","#0f9d76":"Green"};
+const WORK_SYMS = ["+","−","×","÷","=","(",")",".","²","√","½","π","°"];
+const WORK_TEXT_FONT = '500 16px Inter, system-ui, sans-serif';
+const WORK_NUM_FONT = '600 18px "Space Mono", ui-monospace, monospace';
+let workTool = "pen", workColor = WORK_COLORS[0];
+let workOpen = (()=>{ try{ return localStorage.getItem("ee_work_open")==="1"; }catch(e){ return false; } })();
+let _workPlay = {key:null, ops:[], grid:false, h:280};
+let _workRO = null, _workInput = null, _workSawPen = false;
+
+function workState(){
+  if(view==="exam" && exam){
+    exam.working = exam.working || {};
+    const w = exam.working[exam.i];
+    if(!w || !Array.isArray(w.ops)) exam.working[exam.i] = {ops:[], grid:false, h:280};
+    return exam.working[exam.i];
+  }
+  if(play){
+    const q = play.qs && play.qs[play.i];
+    const key = (play.set && play.set.id) + "#" + play.i + "#" + (q && q.id);
+    if(_workPlay.key !== key) _workPlay = {key, ops:[], grid:_workPlay.grid, h:_workPlay.h};
+  }
+  return _workPlay;
 }
-function saveWorking(){
-  if(!exam) return;
-  const c = document.getElementById("workCanvas");
-  const w = workFor(exam.i);
-  if(c){ try{ w.img = c.toDataURL(); }catch(e){} }
-  const t = document.getElementById("workText");
-  if(t) w.text = t.value;
+/* what is on the pad now: everything after the last Clear */
+function workVisible(ops){ let k=-1; ops.forEach((o,i)=>{ if(o.t==="clear") k=i; }); return ops.slice(k+1); }
+function saveWorking(){ workCommitText(); }
+function workHintText(){
+  return ({
+    pen: "Draw with a mouse, finger or stylus. Drag the bottom corner to make the space taller.",
+    eraser: "Rub out anything you've drawn or typed.",
+    text: "Tap anywhere to type a note. Enter starts a new line.",
+    num: "Tap a square and type. Each digit gets its own square, so columns line up. Enter moves to the row below."
+  })[workTool];
 }
-function setWorkTab(tab){ saveWorking(); workTab=tab; render(); }
-function setPen(c){ penColor=c; eraser=false; render(); }
-function setPenSize(s){ penSize=+s; eraser=false; const el=document.getElementById("penSizeVal"); if(el) el.textContent=s; }
-function toggleEraser(){ eraser=!eraser; render(); }
-function clearCanvas(){
-  const c=document.getElementById("workCanvas"); if(!c) return;
-  const w=workFor(exam.i);
-  try{ w.undo.push(c.toDataURL()); if(w.undo.length>12) w.undo.shift(); }catch(e){}
-  const ctx=c.getContext("2d"); ctx.clearRect(0,0,c.width,c.height);
-  w.img=null; sfx("click");
-}
-function undoCanvas(){
-  const c=document.getElementById("workCanvas"); if(!c) return;
-  const w=workFor(exam.i);
-  if(!w.undo || !w.undo.length){ toast("Nothing to undo"); return; }
-  const data=w.undo.pop();
-  const ctx=c.getContext("2d"); ctx.clearRect(0,0,c.width,c.height);
-  const img=new Image(); img.onload=()=>{ ctx.drawImage(img,0,0,c.width/ (window.devicePixelRatio||1), c.height/(window.devicePixelRatio||1)); w.img=c.toDataURL(); };
-  img.src=data;
-}
-function insertWorkSym(ch){
-  const t=document.getElementById("workText"); if(!t) return;
-  const s=t.selectionStart??t.value.length, e=t.selectionEnd??t.value.length;
-  t.value=t.value.slice(0,s)+ch+t.value.slice(e);
-  const p=s+ch.length; t.focus(); try{ t.setSelectionRange(p,p); }catch(_){}
-  workFor(exam.i).text=t.value;
-}
-function workingPanel(){
-  const w = workFor(exam.i);
-  const hasWork = !!w.img || !!(w.text||"").trim();
-  const syms = ["√","π","²","³","½","¼","¾","×","÷","±","°","≈","≤","≥","≠","∞","∠","△","Δ","∴"];
-  return `<details class="workpanel" ${hasWork?"open":""}>
-    <summary>✏️ Working out${hasWork?' <span class="workdot"></span>':""}</summary>
-    <div class="worktabs">
-      <button class="worktab ${workTab==='draw'?'on':''}" onclick="setWorkTab('draw')">✍️ Draw</button>
-      <button class="worktab ${workTab==='notes'?'on':''}" onclick="setWorkTab('notes')">📝 Notes</button>
-    </div>
-    ${workTab==="draw" ? `
-      <div class="drawtools">
-        ${PEN_COLORS.map(c=>`<button class="swatch ${(!eraser&&penColor===c)?'on':''}" style="background:${c}" onclick="setPen('${c}')" title="Pen"></button>`).join("")}
-        <button class="tbtn ${eraser?'on':''}" aria-label="Eraser" aria-pressed="${eraser?'true':'false'}" onclick="toggleEraser()" title="Eraser">🧽</button>
-        <label class="sizewrap">size <input type="range" min="1" max="12" value="${penSize}" oninput="setPenSize(this.value)"><span id="penSizeVal" class="mono">${penSize}</span></label>
-        <button class="tbtn" aria-label="Undo last stroke" onclick="undoCanvas()" title="Undo">↶</button>
-        <button class="tbtn" onclick="clearCanvas()" title="Clear">Clear</button>
+function workPad(){
+  const w = workState();
+  const has = workVisible(w.ops).length > 0;
+  const tools = [["pen","✏️","Pen"],["eraser","🧽","Eraser"],["text","🔤","Text"],["num","🔢","Numbers"]];
+  return `<div class="wpad ${workOpen?"open":""}" id="workPad">
+    <button class="wpad-head" onclick="toggleWorkPad()" aria-expanded="${workOpen}">
+      <span>✏️ Working out</span><span class="wpad-sub">Draw, write or line up numbers</span>
+      <span class="workdot" ${has?"":"hidden"}></span><span class="wpad-chev">▾</span>
+    </button>
+    <div class="wpad-body">
+      <div class="wpad-tools" role="toolbar" aria-label="Working out tools">
+        ${tools.map(([id,ic,lbl])=>`<button class="wtool ${workTool===id?"on":""}" data-tool="${id}" onclick="setWorkTool('${id}')" aria-pressed="${workTool===id}" aria-label="${lbl}" title="${lbl}">${ic}<span>${lbl}</span></button>`).join("")}
+        <span class="wsep"></span>
+        ${WORK_COLORS.map(c=>`<button class="swatch ${workColor===c?"on":""}" data-color="${c}" style="background:${c}" onclick="setWorkColor('${c}')" aria-label="${WORK_COLOR_NAMES[c]} ink" aria-pressed="${workColor===c}" title="${WORK_COLOR_NAMES[c]} ink"></button>`).join("")}
+        <span class="wsep"></span>
+        <button class="wtool ${w.grid?"on":""}" id="workGridBtn" onclick="toggleWorkGrid()" aria-pressed="${!!w.grid}" aria-label="Squared paper" title="Squared paper">#<span>Grid</span></button>
+        <button class="wtool" onclick="workUndo()" aria-label="Undo" title="Undo">↶<span>Undo</span></button>
+        <button class="wtool" onclick="workClear()" aria-label="Clear" title="Clear">🗑<span>Clear</span></button>
       </div>
-      <canvas id="workCanvas" class="workcanvas" role="img" aria-label="Scratchpad for working out. Draw with a mouse, finger or stylus, or use the Notes tab to type your steps."></canvas>
-      <div class="workhint">Draw with a mouse, finger or stylus. Your working is kept for each question.</div>
-    ` : `
-      <textarea id="workText" class="worktext" placeholder="Jot down your steps" oninput="workFor(exam.i).text=this.value">${esc(w.text||"")}</textarea>
-      <div class="symbar">${syms.map(s=>`<button type="button" class="symb" onmousedown="event.preventDefault()" onclick="insertWorkSym(${jsq(s)})">${s}</button>`).join("")}</div>
-    `}
-  </details>`;
+      <div class="wpad-syms" id="workSyms">${WORK_SYMS.map(x=>`<button type="button" class="symb" onmousedown="event.preventDefault()" onclick="workInsert(${jsq(x)})">${x}</button>`).join("")}</div>
+      <div class="wpad-area ${w.grid?"grid":""}" id="workArea" data-tool="${workTool}" style="height:${w.h||280}px">
+        <canvas id="workCanvas" role="img" aria-label="Working out space. Draw with a mouse, finger or stylus, or choose Text or Numbers and tap to type."></canvas>
+      </div>
+      <div class="workhint" id="workHint">${workHintText()}</div>
+    </div>
+  </div>`;
 }
-function wireWorkCanvas(){
-  const c=document.getElementById("workCanvas"); if(!c) return;
-  const dpr=window.devicePixelRatio||1;
-  const rect=c.getBoundingClientRect();
-  const cssW=rect.width||600, cssH=260;
-  c.width=cssW*dpr; c.height=cssH*dpr; c.style.height=cssH+"px";
-  const ctx=c.getContext("2d");
-  ctx.scale(dpr,dpr);
-  ctx.lineCap="round"; ctx.lineJoin="round";
-  const w=workFor(exam.i);
-  if(w.img){ const img=new Image(); img.onload=()=>ctx.drawImage(img,0,0,cssW,cssH); img.src=w.img; }
-  let drawing=false, last=null;
-  const pos=e=>{ const r=c.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; };
-  const start=e=>{
-    drawing=true; last=pos(e); c.setPointerCapture?.(e.pointerId);
-    try{ w.undo=w.undo||[]; w.undo.push(c.toDataURL()); if(w.undo.length>12) w.undo.shift(); }catch(_){}
+function toggleWorkPad(){
+  workCommitText();
+  const pad = document.getElementById("workPad"); if(!pad) return;
+  workOpen = !pad.classList.contains("open");
+  pad.classList.toggle("open", workOpen);
+  pad.querySelector(".wpad-head").setAttribute("aria-expanded", workOpen);
+  try{ localStorage.setItem("ee_work_open", workOpen?"1":"0"); }catch(e){}
+  if(workOpen) workSize();
+}
+function setWorkTool(t){
+  workCommitText();
+  workTool = t;
+  document.querySelectorAll("#workPad .wtool[data-tool]").forEach(b=>{ const on=b.dataset.tool===t; b.classList.toggle("on",on); b.setAttribute("aria-pressed",on); });
+  const area = document.getElementById("workArea"); if(area) area.dataset.tool = t;
+  const hint = document.getElementById("workHint"); if(hint) hint.textContent = workHintText();
+  if(t==="num" && !workState().grid) toggleWorkGrid();      // numbers line up on squared paper
+}
+function setWorkColor(c){
+  workColor = c;
+  document.querySelectorAll("#workPad .swatch").forEach(b=>{ b.classList.toggle("on", b.dataset.color===c); b.setAttribute("aria-pressed", b.dataset.color===c); });
+  if(_workInput){ _workInput.c = c; _workInput.el.style.color = c; _workInput.el.focus(); }
+  else if(workTool==="eraser") setWorkTool("pen");
+}
+function toggleWorkGrid(){
+  const w = workState(); w.grid = !w.grid;
+  document.getElementById("workArea")?.classList.toggle("grid", w.grid);
+  const b = document.getElementById("workGridBtn"); if(b){ b.classList.toggle("on", w.grid); b.setAttribute("aria-pressed", w.grid); }
+}
+function workUndo(){
+  if(_workInput){ const el=_workInput.el; _workInput=null; el.remove(); return; }   // drop the note being typed
+  const w = workState();
+  if(!w.ops.length){ toast("Nothing to undo"); return; }
+  w.ops.pop(); workRedraw(); workDot();
+}
+function workClear(){
+  workCommitText();
+  const w = workState();
+  if(!workVisible(w.ops).length) return;
+  w.ops.push({t:"clear"}); workRedraw(); workDot();
+  toast("Cleared. Undo brings it back.");
+}
+function workDot(){
+  const d = document.querySelector("#workPad .workdot");
+  if(d) d.hidden = !workVisible(workState().ops).length;
+}
+function workSize(){
+  const area = document.getElementById("workArea"), c = document.getElementById("workCanvas");
+  if(!area || !c) return;
+  const cw = area.clientWidth, ch = area.clientHeight;
+  if(!cw || !ch) return;                                   // pad is closed
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const W = Math.round(cw*dpr), H = Math.round(ch*dpr);
+  if(c.width!==W || c.height!==H){ c.width = W; c.height = H; }
+  c._dpr = dpr;
+  workState().h = area.offsetHeight;
+  workRedraw();
+}
+function workRedraw(){
+  const c = document.getElementById("workCanvas"); if(!c || !c.width) return;
+  const ctx = c.getContext("2d"), dpr = c._dpr || 1;
+  ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,c.width,c.height);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  workVisible(workState().ops).forEach(o=>workDrawOp(ctx,o));
+}
+function workDrawOp(ctx, o){
+  ctx.save();
+  if(o.t==="line"){
+    ctx.globalCompositeOperation = o.er ? "destination-out" : "source-over";
+    ctx.strokeStyle = ctx.fillStyle = o.c; ctx.lineWidth = o.w; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    const p = o.p;
+    ctx.beginPath();
+    if(p.length===1){ ctx.arc(p[0][0], p[0][1], o.w/2, 0, Math.PI*2); ctx.fill(); }
+    else {
+      ctx.moveTo(p[0][0], p[0][1]);
+      for(let k=1;k<p.length-1;k++) ctx.quadraticCurveTo(p[k][0], p[k][1], (p[k][0]+p[k+1][0])/2, (p[k][1]+p[k+1][1])/2);
+      const L = p[p.length-1]; ctx.lineTo(L[0], L[1]); ctx.stroke();
+    }
+  } else if(o.t==="text"){
+    ctx.fillStyle = o.c; ctx.font = WORK_TEXT_FONT; ctx.textBaseline = "middle";
+    ctx.fillText(o.s, o.x, o.y + WORK_GRID/2 + 1);
+  } else if(o.t==="num"){
+    ctx.fillStyle = o.c; ctx.font = WORK_NUM_FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    [...o.s].forEach((ch,k)=>ctx.fillText(ch, o.x + k*WORK_GRID + WORK_GRID/2, o.y + WORK_GRID/2 + 1));
+  }
+  ctx.restore();
+}
+function workSeg(ctx, o, a, b){
+  ctx.save();
+  const dpr = ctx.canvas._dpr || 1; ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.globalCompositeOperation = o.er ? "destination-out" : "source-over";
+  ctx.strokeStyle = o.c; ctx.lineWidth = o.w; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke();
+  ctx.restore();
+}
+function wireWorkPad(){
+  if(_workRO){ _workRO.disconnect(); _workRO = null; }
+  const area = document.getElementById("workArea"), c = document.getElementById("workCanvas");
+  if(_workInput && !_workInput.el.isConnected) workCommitText();   // a note left open when the page re-rendered
+  if(!area || !c) return;
+  if(window.ResizeObserver){ _workRO = new ResizeObserver(()=>workSize()); _workRO.observe(area); }
+  workSize();
+  let cur = null;
+  const pos = e => { const r = c.getBoundingClientRect(); return [Math.round((e.clientX-r.left)*10)/10, Math.round((e.clientY-r.top)*10)/10]; };
+  c.onpointerdown = e => {
+    if(e.button > 0) return;
+    if(e.pointerType==="pen") _workSawPen = true;
+    else if(e.pointerType==="touch" && _workSawPen) return;     // resting a hand while writing with a stylus
+    e.preventDefault();
+    workCommitText();
+    if(workTool==="text" || workTool==="num"){ const [x,y] = pos(e); workTapText(x,y); return; }
+    try{ c.setPointerCapture(e.pointerId); }catch(_){}
+    cur = {t:"line", c:workColor, w: workTool==="eraser" ? 22 : 2.6, er: workTool==="eraser", p:[pos(e)]};
+    workDrawOp((()=>{ const x=c.getContext("2d"); const d=c._dpr||1; x.setTransform(d,0,0,d,0,0); return x; })(), cur);
+  };
+  c.onpointermove = e => {
+    if(!cur) return;
+    const ctx = c.getContext("2d");
+    const evs = (e.getCoalescedEvents && e.getCoalescedEvents().length) ? e.getCoalescedEvents() : [e];
+    for(const ev of evs){
+      const p = pos(ev), l = cur.p[cur.p.length-1];
+      if(Math.abs(p[0]-l[0]) + Math.abs(p[1]-l[1]) < 0.8) continue;
+      cur.p.push(p); workSeg(ctx, cur, l, p);
+    }
     e.preventDefault();
   };
-  const move=e=>{
-    if(!drawing) return;
-    const p=pos(e);
-    ctx.globalCompositeOperation = eraser ? "destination-out" : "source-over";
-    ctx.strokeStyle = penColor; ctx.lineWidth = eraser ? penSize*4 : penSize;
-    ctx.beginPath(); ctx.moveTo(last.x,last.y); ctx.lineTo(p.x,p.y); ctx.stroke();
-    last=p; e.preventDefault();
+  const end = () => { if(!cur) return; workState().ops.push(cur); cur = null; workDot(); };
+  c.onpointerup = end; c.onpointercancel = end; c.onlostpointercapture = end;
+  c.onmousedown = e => e.preventDefault();
+}
+/* typing on the pad: Text puts a note where you tap; Numbers snap to the squares */
+function workTapText(tx, ty){
+  const num = workTool==="num";
+  if(num) workOpenInput(Math.floor(tx/WORK_GRID)*WORK_GRID, Math.floor(ty/WORK_GRID)*WORK_GRID, true);
+  else workOpenInput(Math.max(2, tx-4), Math.max(0, ty-WORK_GRID/2), false);
+}
+function workOpenInput(x, y, num, initial){
+  const area = document.getElementById("workArea"); if(!area) return;
+  if(y + WORK_GRID + 6 > area.clientHeight) area.style.height = (y + WORK_GRID*2 + 10) + "px";   // make room
+  const inp = document.createElement("input");
+  inp.className = "wpad-input" + (num ? " num" : "");
+  inp.style.left = x + "px"; inp.style.top = y + "px"; inp.style.color = workColor;
+  inp.autocomplete = "off"; inp.spellcheck = false; inp.setAttribute("autocapitalize","off");
+  if(num) inp.inputMode = "decimal";
+  inp.setAttribute("aria-label", num ? "Type numbers, one per square" : "Type a note");
+  if(initial) inp.value = initial;
+  area.appendChild(inp);
+  const st = {el:inp, x, y, num, c:workColor, w:workState()};
+  _workInput = st;
+  const fit = () => workFitInput(inp, num);
+  inp.oninput = fit; fit();
+  inp.onkeydown = e => {
+    e.stopPropagation();                                   // Enter here must not submit the answer
+    if(e.key==="Enter"){
+      e.preventDefault();
+      const had = inp.value.trim();
+      workCommitText();
+      if(had) workOpenInput(st.x, st.y + (st.num ? WORK_GRID : WORK_GRID+6), st.num);
+    } else if(e.key==="Escape"){ e.preventDefault(); workCommitText(); }
   };
-  const end=()=>{ if(!drawing) return; drawing=false; try{ w.img=c.toDataURL(); }catch(_){} };
-  c.addEventListener("pointerdown",start);
-  c.addEventListener("pointermove",move);
-  c.addEventListener("pointerup",end);
-  c.addEventListener("pointerleave",end);
-  c.addEventListener("pointercancel",end);
-  c.style.touchAction="none";
-  // keep the drawing if the window is resized
-  if(!window._workResize){
-    window._workResize=true;
-    let rt=null;
-    window.addEventListener("resize",()=>{
-      if(view!=="exam"||!exam) return;
-      clearTimeout(rt);
-      rt=setTimeout(()=>{ saveWorking(); wireWorkCanvas(); },220);
-    });
+  inp.onblur = () => { if(_workInput && _workInput.el===inp) workCommitText(); };
+  const focusIt = () => { if(_workInput!==st) return; inp.focus(); const n=inp.value.length; try{ inp.setSelectionRange(n,n); }catch(_){} };
+  focusIt(); setTimeout(()=>{ if(document.activeElement!==inp) focusIt(); }, 0);
+}
+let _workMeasure = null;
+function workFitInput(inp, num){
+  if(num){ inp.style.width = ((inp.value.length + 1) * WORK_GRID + 2) + "px"; return; }
+  _workMeasure = _workMeasure || document.createElement("canvas").getContext("2d");
+  _workMeasure.font = WORK_TEXT_FONT;
+  inp.style.width = Math.max(70, _workMeasure.measureText(inp.value).width + 26) + "px";
+}
+function workCommitText(){
+  const st = _workInput; if(!st) return;
+  _workInput = null;
+  const text = st.el.value.replace(/\s+$/, "");
+  st.el.remove();
+  if(!text.trim()) return;
+  st.w.ops.push(st.num ? {t:"num", x:st.x, y:st.y, s:text, c:st.c} : {t:"text", x:st.x+5, y:st.y, s:text, c:st.c});
+  if(st.w===workState()){ workRedraw(); workDot(); }
+}
+/* the symbol buttons type into the open note, or start one on the next free line */
+function workInsert(ch){
+  if(!_workInput && workTool!=="text" && workTool!=="num") setWorkTool("text");   // tapping a symbol starts a note
+  if(!_workInput){
+    const num = workTool==="num";
+    const rows = workVisible(workState().ops).filter(o=>o.t==="text"||o.t==="num").map(o=>o.y);
+    const y = rows.length ? Math.max(...rows) + (num ? WORK_GRID : WORK_GRID+6) : (num ? WORK_GRID : 8);
+    workOpenInput(num ? WORK_GRID : 8, num ? Math.round(y/WORK_GRID)*WORK_GRID : y, num, ch);
+    return;
   }
+  const el = _workInput.el;
+  const a = el.selectionStart ?? el.value.length, b = el.selectionEnd ?? el.value.length;
+  el.value = el.value.slice(0,a) + ch + el.value.slice(b);
+  el.focus(); try{ el.setSelectionRange(a+ch.length, a+ch.length); }catch(_){}
+  workFitInput(el, _workInput.num);
 }
 function examInput(it){
   const cur = exam.answers[exam.i];
@@ -7426,7 +7584,7 @@ function viewExam(){
           </div>
           <div class="qtext" style="font-size:22px">${esc(it.q)}</div>
           ${examInput(it)}
-          ${workingPanel()}
+          ${workPad()}
           <div class="row" style="margin-top:20px;justify-content:space-between">
             <button class="btn ghost" ${exam.i===0?"disabled":""} onclick="examGo(${exam.i-1})">← Previous</button>
             ${exam.i===n-1
