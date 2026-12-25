@@ -2,7 +2,7 @@
   "name": "efficiency-education-functions",
   "private": true,
   "version": "1.0.0",
-  "description": "Serverless functions for Quizsprig (Stripe premium, device verification, admin auth, Premium AI cards).",
+  "description": "Serverless functions for Sproutset (Stripe premium, device verification, admin auth, Premium AI cards).",
   "dependencies": {
     "@netlify/blobs": "^8.1.0",
     "@anthropic-ai/sdk": "^1.15.0"
