@@ -8,8 +8,11 @@
 //
 //   POST { action:"hit",  event }            event is one of EVENTS below
 //        -> { ok:true }
+//   POST { action:"ad",   event, from }      someone who arrived from one of our ads did something;
+//        -> { ok:true }                      from is one of AD_SOURCES, event one of AD_EVENTS
 //   POST { action:"list", password, days? }  (admin only, same password as admin-auth)
-//        -> { ok:true, days:[ { day:"2026-11-29", visit:3, start:5, ... }, ... ] }
+//        -> { ok:true, days:[ { day:"2026-11-29", visit:3, start:5, ... }, ... ],
+//             ads:{ google:{ visit:12, start:4, ... }, ... }, adDays:60 }
 //        -> { ok:false, error:"bad_password" | "admin_not_set" }
 // -----------------------------------------------------------------------------
 
@@ -25,6 +28,12 @@ const sha = (s) => crypto.createHash("sha256").update(String(s)).digest("hex");
 // test    = a practice paper began                 signin = someone signed in
 // prompt_signin = signed in from the "save your progress" prompt after a session
 const EVENTS = ["visit", "start", "finish", "test", "signin", "prompt_signin"];
+
+// Ads: links in our ads carry ?from=google etc. Each event is sent once per browser per ad site,
+// so these count people, not sessions. paid = came back from a completed Stripe payment.
+const AD_SOURCES = ["google", "reddit", "youtube"];   // keep in step with study-studio.html
+const AD_EVENTS = ["visit", "start", "finish", "signin", "paid"];
+const AD_DAYS = 60;
 
 // days are Sydney days, to match when the admin is looking at them
 const dayOf = (ts) => new Date(ts).toLocaleDateString("en-CA", { timeZone: "Australia/Sydney" });
@@ -62,6 +71,14 @@ exports.handler = async (event) => {
       return ok(headers, { ok: true });
     }
 
+    if (action === "ad") {
+      const ev = String(body.event || ""), from = String(body.from || "");
+      if (!AD_SOURCES.includes(from) || !AD_EVENTS.includes(ev)) return ok(headers, { ok: false, error: "unknown_event" });
+      const key = `ad/${dayOf(Date.now())}/${from}/${ev}/${Date.now().toString(36)}${crypto.randomBytes(4).toString("hex")}`;
+      await s.set(key, "1");
+      return ok(headers, { ok: true });
+    }
+
     if (action === "list") {
       const v = await verifyAdmin(s, body.password);
       if (v !== "ok") return ok(headers, { ok: false, error: v });
@@ -78,7 +95,15 @@ exports.handler = async (event) => {
         }
         days.push(row);
       }
-      return ok(headers, { ok: true, days });
+      const ads = {};
+      AD_SOURCES.forEach((a) => { ads[a] = {}; AD_EVENTS.forEach((e) => (ads[a][e] = 0)); });
+      const since = dayOf(Date.now() - (AD_DAYS - 1) * 86400000);
+      const adList = await s.list({ prefix: "ad/" });
+      for (const bl of (adList && adList.blobs) || []) {
+        const [, day, from, ev] = bl.key.split("/");
+        if (day >= since && ads[from] && ads[from][ev] != null) ads[from][ev]++;
+      }
+      return ok(headers, { ok: true, days, ads, adDays: AD_DAYS });
     }
 
     return { statusCode: 400, headers, body: JSON.stringify({ error: "unknown_action" }) };
