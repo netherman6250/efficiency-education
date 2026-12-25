@@ -345,6 +345,28 @@
   .lvlchip{font-weight:700}
   .chips{display:inline-flex;gap:5px;align-items:center;flex:none}
   .youryear{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:99px;background:var(--accent-soft);color:var(--accent);vertical-align:2px;margin-left:4px}
+  /* ad landing pages */
+  .land{max-width:860px}
+  .land h1{font-size:clamp(30px,5vw,44px);line-height:1.12;margin:6px 0 10px;text-wrap:balance}
+  .landsub{font-size:17px;color:var(--muted);max-width:56ch;margin:0 0 24px}
+  .land h2{font-size:20px;margin:0 0 12px}
+  .landpick{background:var(--accent-soft);border-radius:16px;padding:20px;margin-bottom:22px}
+  .landpick .yearbtn{width:52px;height:52px;font-size:19px}
+  .landpick .on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .landpick .on:hover{color:#fff}
+  .landlangs{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  .landlang{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 8px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+  .landlang b{font-size:16.5px} .landlang i{font-style:normal;font-size:13px;color:var(--muted)}
+  .landlang:hover{border-color:var(--accent)} .landlang.on i{color:#fff}
+  .landtopics{margin-bottom:30px;scroll-margin:90px}
+  .landhow{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin:34px 0}
+  .landhow span{font-size:24px} .land h3{font-size:17px;margin:6px 0 4px}
+  .landhow p{font-size:14.5px;color:var(--muted);margin:0;line-height:1.5}
+  .landplans{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:10px}
+  .landplans>div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+  .landplans ul{margin:8px 0 14px;padding-left:18px;font-size:14.5px;line-height:1.7}
+  @media(max-width:720px){ .landhow,.landplans{grid-template-columns:1fr} .landhow{gap:18px}
+    .landlangs{grid-template-columns:repeat(2,1fr)} .landpick .yearbtns{display:grid;grid-template-columns:repeat(4,1fr)} .landpick .yearbtn{width:100%} }
   .yearpick{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:16px 18px;border-radius:16px;background:var(--accent-soft);margin:0 0 22px}
   .yearpick b{display:block;font-size:15.5px;margin-bottom:2px}
   .yearpick span{font-size:13px;color:var(--muted)}
@@ -4703,7 +4725,7 @@ function render(){
     return;
   }
   app.classList.remove("noside");
-  if(gb) gb.style.display = profile.guest ? "block" : "none";
+  if(gb) gb.style.display = (profile.guest && view!=="land") ? "block" : "none";
   if(fab) fab.style.display = "";
   const na=document.getElementById("navAdmin"); if(na) na.style.display = profile.admin ? "" : "none";
   if(foot){
@@ -4739,8 +4761,10 @@ function render(){
     clearTimeout(m._enterT); m._enterT=setTimeout(()=>m.classList.remove("enter"), 600);
     closeAcct();
   }
+  if(lastView==="land" && view!=="land") landLeave();
   lastView=view;
-  if(view==="home") m.innerHTML = viewHome();
+  if(view==="land"){ document.title=LAND_TITLE[landing]+" | "+APP_NAME; m.innerHTML = viewLanding(); }
+  else if(view==="home") m.innerHTML = viewHome();
   else if(view==="library") m.innerHTML = viewLibrary();
   else if(view==="progress") m.innerHTML = viewProgress();
   else if(view==="setup") m.innerHTML = viewSetup();
@@ -5056,6 +5080,81 @@ function yearPanel(){
 }
 
 /* ============================ HOME ============================ */
+/* ============================ AD LANDING PAGES ============================
+   /parents and /languages (netlify.toml points both at this file; ?for=parents works locally).
+   Two taps from an ad to a real question: pick a year or language, pick a topic.
+   Add ?year=7 or ?lang=german to open with that already picked. */
+let landing = null, landPick = null;       // landing: "parents" | "languages"
+const LAND_TITLE = {parents:"Maths and science practice for Years 1 to 8", languages:"Practise German, Spanish, French, Japanese or Chinese"};
+const LAND_LANGS = [["German","Hallo!"],["Spanish","¡Hola!"],["French","Bonjour !"],["Japanese","こんにちは"],["Chinese","你好"]];
+const LAND_STARTERS = [[/greeting/i,"👋"], [/food/i,"🍞"], [/family/i,"👪"], [/animals/i,"🐾"], [/^0-20$/,"🔢"], [/colours/i,"🎨"]];
+function readLanding(){
+  const q=new URLSearchParams(location.search);
+  const m=/^\/(parents|languages)\/?$/.exec(location.pathname);
+  const want=m?m[1]:(q.get("for")||"").toLowerCase();
+  if(!LAND_TITLE[want]) return;
+  landing=want;
+  if(want==="parents"){ const y=+q.get("year"); if(YEARS.includes(y) && y!==9) landPick=y; }
+  else { const l=LAND_LANGS.find(x=>x[0].toLowerCase()===(q.get("lang")||"").toLowerCase()); if(l) landPick=l[0]; }
+}
+function showLanding(){ if(!landing) return; if(landing==="parents" && landPick) landRemember(); view="land"; render(); }
+function landRemember(){ S.year=landPick; save(); try{ localStorage.setItem("ee_year", String(landPick)); }catch(e){} }   // Home then opens on the same year
+function pickLand(v){ landPick=v; if(landing==="parents") landRemember(); render();
+  const el=document.getElementById("landTopics"); if(el) el.scrollIntoView({behavior:"smooth",block:"nearest"}); }
+function landStart(setId){ sess={setId, focus:"all", count:10}; beginSession(); }
+function landLeave(){       // once they move on, the address goes back to the normal one
+  document.title=APP_NAME;
+  if(/^\/(parents|languages)\/?$/.test(location.pathname)){ try{ history.replaceState({}, "", "/"); }catch(e){} }
+}
+function landTopics(){
+  if(landing==="parents"){
+    const sets=S.sets.filter(s=>s.subject==="Grade Sets" && s.name==="Easy" && !s.uc && (s.path||[])[0]==="Year "+landPick);
+    return sets.map(s=>({id:s.id, icon:topicIcon(s.path[1]), name:s.path[1]}));
+  }
+  const sets=S.sets.filter(s=>s.subject===landPick && !s.uc && !setLocked(s) && openQuestions(s).length>=10), out=[];
+  LAND_STARTERS.forEach(([re,icon])=>{ const s=sets.find(x=>re.test(x.name)); if(s) out.push({s,icon}); });
+  return out.slice(0,5).map(({s,icon})=>({id:s.id, icon, name:s.name==="0-20"?"Numbers 0 to 20":s.name.replace(landPick+": ","")}));
+}
+function viewLanding(){
+  const kids=landing==="parents";
+  const picks = kids
+    ? YEARS.filter(y=>y!==9).map(y=>`<button class="yearbtn${landPick===y?" on":""}" aria-pressed="${landPick===y}" aria-label="Year ${y}" onclick="pickLand(${y})">${y}</button>`).join("")
+    : LAND_LANGS.map(([l,h])=>`<button class="landlang${landPick===l?" on":""}" aria-pressed="${landPick===l}" onclick="pickLand('${l}')"><b>${l}</b><i>${h}</i></button>`).join("");
+  const topics = landPick ? `<div id="landTopics" class="landtopics">
+      <h2>${kids?`Year ${landPick}: choose a topic to try`:`${landPick}: choose where to start`}</h2>
+      <div class="folders">${landTopics().map(t=>`<button class="folder" onclick="landStart('${t.id}')">
+        <div class="fic">${t.icon}</div><div class="fnm">${esc(t.name)}</div><div class="fct">10 free questions</div></button>`).join("")}</div>
+      <button class="linkbtn" onclick="${kids?`openYearTopic(${landPick})`:`libFilter='${landPick}';libPath=[];libSearch='';go('library')`}">See everything for ${kids?"Year "+landPick:landPick} →</button>
+    </div>` : "";
+  const how = kids ? [
+      ["🪜","Four levels in every topic","Easy, Medium, Hard and Challenge, so practice can start at the right place and build up."],
+      ["💡","Help when they're stuck","After a wrong answer, tap “Explain” for a short explanation written by AI. Two a day are free."],
+      ["📈","See how it's going","The Progress page shows scores and the topics that need more work. Sign in with an email to keep them on that device."]
+    ] : [
+      ["✍️","Type it, don't just tap it","Typed answers, multiple choice, matching and putting things in order."],
+      ["🔊","Hear it said","Listen to words read aloud in the language you're learning."],
+      ["🎯","Weakest words first","Daily 10 picks ten questions a day and starts with the ones you get wrong."]
+    ];
+  const free = kids ? ["All Easy sets, and most of Medium and Hard","Ten questions a day picked for your child","Two AI explanations a day"]
+                    : ["Free questions in all five languages","Daily 10 and the Progress page","Two AI explanations a day"];
+  return `<div class="land">
+    <div class="eyebrow">${kids?"For parents":"For language learners"}</div>
+    <h1>${LAND_TITLE[landing]}</h1>
+    <p class="landsub">${kids?"Short question sets your child can start right now in the browser. No account and no card needed."
+                           :"Quick quizzes that make you remember the word yourself. Start right now in your browser, with no account and no card."}</p>
+    <div class="landpick"><h2>${kids?"What year is your child in?":"Which language are you learning?"}</h2>
+      <div class="${kids?"yearbtns":"landlangs"}">${picks}</div></div>
+    ${topics}
+    <div class="landhow">${how.map(([i,h,t])=>`<div><span aria-hidden="true">${i}</span><h3>${h}</h3><p>${t}</p></div>`).join("")}</div>
+    <div class="landplans">
+      <div><h3>Free</h3><ul>${free.map(x=>`<li>${x}</li>`).join("")}</ul></div>
+      <div><h3>✦ Premium</h3><ul><li>${kids?"Every question, including all Challenge sets":"Every question in every set"}</li><li>Make cards on any topic with AI</li><li>Up to 100 explanations a day</li></ul>
+        ${isPremium()?"":`<button class="btn prem sm" onclick="openUpgrade()">See plans and prices</button>
+        <p class="note">Or try it free for ${TRIAL_DAYS} days. You'll need to sign in, but not add a card.</p>`}</div>
+    </div>
+    <p class="note">${kids?"Topics are chosen to match the Australian Curriculum. We're independent, and not connected to ACARA or any school. ":""}As a guest, progress is lost when the page closes. We don't use tracking code from advertising companies. <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a></p>
+  </div>`;
+}
 function viewHome(){
   const done = S.sets
     .map(s=>({s, st:setStats(s.id)}))
@@ -8440,6 +8539,7 @@ function setupFocusGuard(){
   loadAiConfig(); await loadUI(); await loadPay(); setupSidebarResize(); setupFocusGuard(); setupTabGuard();
   pendingUpgrade = /[?&#](upgrade=1|upgraded=1|premium=success)/i.test(location.search + location.hash);
   const justPaid = /[?&#]premium=success/i.test(location.search + location.hash);
+  if(!pendingUpgrade) readLanding();
   readAdSource();
   const _shareCode = (new URLSearchParams(location.search)).get("set");
   if(_shareCode){ setTimeout(()=>{ try{ openImport(_shareCode); }catch(e){} }, 1000); }  // offer to import a shared set
@@ -8447,11 +8547,11 @@ function setupFocusGuard(){
   if(sess){
     try{ const s=JSON.parse(sess);
       if(s.email && isAdmin(s.email)){ authEmailPending=s.email; const st=await adminStatus(); authStep=(st&&st.isSet)?"adminEnter":"adminSet"; view="auth"; render(); hideSplash(); return; }
-      if(s.email){ await signIn(s.email); track("visit"); if(justPaid) trackAd("paid"); return; }
+      if(s.email){ await signIn(s.email); showLanding(); track("visit"); if(justPaid) trackAd("paid"); return; }
     }catch(e){}
   }
   // first-time and signed-out visitors land in the app, not on a form; returning from Stripe still needs an email
-  if(pendingUpgrade) showAuth(); else continueAsGuest();
+  if(pendingUpgrade) showAuth(); else { continueAsGuest(); showLanding(); }
   track("visit"); if(justPaid) trackAd("paid");
   hideSplash();
   if(!hasStore && !localStorageWorks()){

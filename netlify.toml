@@ -15,3 +15,14 @@
   from = "/"
   to = "/study-studio.html"
   status = 200
+
+# Landing pages for ads. The app reads the address and shows the matching page.
+[[redirects]]
+  from = "/parents"
+  to = "/study-studio.html"
+  status = 200
+
+[[redirects]]
+  from = "/languages"
+  to = "/study-studio.html"
+  status = 200
