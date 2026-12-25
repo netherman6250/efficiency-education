@@ -130,7 +130,7 @@ exports.handler = async (event) => {
 // verified in Resend (or "onboarding@resend.dev" for testing to your own inbox).
 async function sendEmail(to, code) {
   const key = process.env.RESEND_API_KEY;
-  const from = process.env.MAIL_FROM || "Efficiency Education <onboarding@resend.dev>";
+  const from = process.env.MAIL_FROM || "Quizsprig <onboarding@resend.dev>";
   if (!key) return false;
   try {
     const res = await fetch("https://api.resend.com/emails", {
@@ -139,7 +139,7 @@ async function sendEmail(to, code) {
       body: JSON.stringify({
         from,
         to,
-        subject: "Your Efficiency Education verification code",
+        subject: "Your Quizsprig verification code",
         text:
           "Your verification code is " + code + ".\n\n" +
           "It expires in 10 minutes. Enter it on the new device to unlock premium.\n\n" +
