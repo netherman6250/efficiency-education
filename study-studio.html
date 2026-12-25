@@ -8557,7 +8557,30 @@ function setupFocusGuard(){
   });
 }
 
+/* Progress handed over from the old web address. Its page puts the saved data after "#" in the link.
+   Only accepted when the visitor really came from that address, once per browser, and never over newer data. */
+const OLD_SITE = "https://efficiencyeducation.netlify.app";
+async function importMove(){
+  const m=/(?:^#|&)move=([jz])([\w-]+)/.exec(location.hash); if(!m) return;
+  const rest=location.hash.replace(m[0],"");
+  history.replaceState(null,"",location.pathname+location.search+(rest.length>1?(rest[0]==="#"?rest:"#"+rest):""));
+  try{
+    if(!document.referrer || new URL(document.referrer).origin!==OLD_SITE || localStorage.getItem("ee_moved")) return;
+    let b=Uint8Array.from(atob(m[2].replace(/-/g,"+").replace(/_/g,"/")), c=>c.charCodeAt(0));
+    if(m[1]==="z") b=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+    const data=JSON.parse(new TextDecoder().decode(b));
+    for(const k in data){
+      if(!/^(study_studio_|ee_)/.test(k) || k===ADMIN_KEY || k===AI_KEY_STORE || typeof data[k]!=="string") continue;
+      const have=localStorage.getItem(k);
+      if(have===null) localStorage.setItem(k,data[k]);
+      else if(k===REG_KEY) localStorage.setItem(k, JSON.stringify({...JSON.parse(data[k]), ...JSON.parse(have)}));
+    }
+    localStorage.setItem("ee_moved","1");
+  }catch(e){ console.warn("move failed",e); }
+}
+
 (async function boot(){
+  await importMove();
   showSplash("Getting your work ready");
   loadAiConfig(); await loadUI(); await loadPay(); setupSidebarResize(); setupFocusGuard(); setupTabGuard();
   pendingUpgrade = /[?&#](upgrade=1|upgraded=1|premium=success)/i.test(location.search + location.hash);

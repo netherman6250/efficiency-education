@@ -53,7 +53,7 @@ need (keep them in a notes app, NEVER type them into a file here):
 23. In the list, click **efficiency-education**.
 24. Do **not** change any settings. Click the **Deploy** button.
 25. Wait 1–2 minutes until it says **Published**.
-26. (Optional) To get the address `efficiencyeducation.netlify.app`: click
+26. (Optional) To get the address `sproutset.netlify.app`: click
     **Site configuration** → **Change site name** → type `efficiencyeducation` → Save.
 
 ## Part E — Add your secret settings

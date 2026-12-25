@@ -47,9 +47,9 @@ netlify deploy --prod
 ```
 
 Your functions will live at:
-`https://efficiencyeducation.netlify.app/.netlify/functions/check-premium`
-`https://efficiencyeducation.netlify.app/.netlify/functions/device-verify`
-`https://efficiencyeducation.netlify.app/.netlify/functions/admin-auth`
+`https://sproutset.netlify.app/.netlify/functions/check-premium`
+`https://sproutset.netlify.app/.netlify/functions/device-verify`
+`https://sproutset.netlify.app/.netlify/functions/admin-auth`
 
 > Device + admin state is stored in **Netlify Blobs**, which is built in and
 > enabled automatically — nothing to configure. (Drag-and-drop deploys still
@@ -106,7 +106,7 @@ In Stripe (sandbox for now):
 2. Turn each into a **Payment Link** (you chose *Shareable payment links* — correct).
 3. On each link's **Confirmation page** tab, choose *"Don't show a confirmation
    page"* and set the redirect to:
-   `https://efficiencyeducation.netlify.app/?premium=success`
+   `https://sproutset.netlify.app/?premium=success`
 
 ---
 
